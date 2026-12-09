@@ -8,6 +8,11 @@ skip-lint = false
 
 [programs.localnet]
 hello_world = "BneHHhN7nSXgjZytQWLsi1TRY7xMz83FxpkKgoCb1n2d"
+sharescan_flags = "6ZWRPxEsosgpJMrNECEbmWfcR89Tic94zs7qohbLQgDG"
+
+[programs.devnet]
+hello_world = "BneHHhN7nSXgjZytQWLsi1TRY7xMz83FxpkKgoCb1n2d"
+sharescan_flags = "6ZWRPxEsosgpJMrNECEbmWfcR89Tic94zs7qohbLQgDG"
 
 [provider]
 cluster = "localnet"
