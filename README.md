@@ -117,4 +117,4 @@ _To add: link to the GitHub release APK and the demo video._
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Apache 2.0 (from the template), see [LICENSE](LICENSE).
