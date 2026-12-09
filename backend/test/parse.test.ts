@@ -5,8 +5,14 @@ const MINT = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'
 
 describe('parseSharedText', () => {
   it('finds a CA in an X post and the poster handle', () => {
-    const r = parseSharedText(`aped this, 100x incoming. CA: ${MINT} https://x.com/cryptoalpha_/status/1866000000000000000`)
-    expect(r).toEqual({ ok: true, address: MINT, source: { kind: 'x', handle: 'cryptoalpha_', label: '@cryptoalpha_' } })
+    const r = parseSharedText(
+      `aped this, 100x incoming. CA: ${MINT} https://x.com/cryptoalpha_/status/1866000000000000000`,
+    )
+    expect(r).toEqual({
+      ok: true,
+      address: MINT,
+      source: { kind: 'x', handle: 'cryptoalpha_', label: '@cryptoalpha_' },
+    })
   })
 
   it('reads the spl-token from a Solana Pay URI', () => {

@@ -29,7 +29,13 @@ function fakeContext() {
         freeze_authority: 'yes',
         gt_score: 30,
       }),
-      tokenData: async () => ({ address: MINT, name: 'BonkAI', symbol: 'BKAI', price_usd: '0.000412', total_reserve_in_usd: '18400' }),
+      tokenData: async () => ({
+        address: MINT,
+        name: 'BonkAI',
+        symbol: 'BKAI',
+        price_usd: '0.000412',
+        total_reserve_in_usd: '18400',
+      }),
       tokenPools: async () => [
         {
           address: POOL,
@@ -59,7 +65,8 @@ function fakeContext() {
           to_token_address: 'So11111111111111111111111111111111111111112',
         },
       ],
-      simplePrices: async (mints: string[]) => new Map(mints.map((m) => [m, { priceUsd: 0.0004, change24hPct: -10, totalReserveUsd: 18400 }])),
+      simplePrices: async (mints: string[]) =>
+        new Map(mints.map((m) => [m, { priceUsd: 0.0004, change24hPct: -10, totalReserveUsd: 18400 }])),
       tokensMulti: async () => new Map(),
     },
     jupiter: {
@@ -69,7 +76,14 @@ function fakeContext() {
       hasRoute: async () => false,
     },
     rpc: {
-      getMintInfo: async () => ({ programId: 'x', mintAuthority: null, freezeAuthority: 'Creator1111', decimals: 6, supply: '1', extensions: [] }),
+      getMintInfo: async () => ({
+        programId: 'x',
+        mintAuthority: null,
+        freezeAuthority: 'Creator1111',
+        decimals: 6,
+        supply: '1',
+        extensions: [],
+      }),
       getTokenAccounts: async () => [],
       holdsSeekerGenesisToken: async () => false,
     },
@@ -99,7 +113,12 @@ describe('HTTP API', () => {
   beforeEach(async () => {
     env = fakeContext()
     app = createApp(env.ctx)
-    const res = await call('POST', '/v1/devices', { platform: 'android', expoPushToken: 'ExponentPushToken[abc]' }, false)
+    const res = await call(
+      'POST',
+      '/v1/devices',
+      { platform: 'android', expoPushToken: 'ExponentPushToken[abc]' },
+      false,
+    )
     expect(res.status).toBe(201)
     token = ((await res.json()) as { token: string }).token
   })
@@ -113,7 +132,9 @@ describe('HTTP API', () => {
   it('scans shared text into a HIGH verdict and records the share', async () => {
     const res = await call('POST', '/v1/scans', { text: `aped this CA: ${MINT} https://x.com/cryptoalpha_/status/1` })
     expect(res.status).toBe(200)
-    const body = (await res.json()) as { verdict: { level: string; source: { label: string }; findings: { id: string }[]; attribution: { text: string } } }
+    const body = (await res.json()) as {
+      verdict: { level: string; source: { label: string }; findings: { id: string }[]; attribution: { text: string } }
+    }
     expect(body.verdict.level).toBe('HIGH')
     expect(body.verdict.source.label).toBe('@cryptoalpha_')
     expect(body.verdict.findings[0]!.id).toBe('freeze_authority')
@@ -132,7 +153,10 @@ describe('HTTP API', () => {
   })
 
   it('maps a missing Jupiter route to NO_ROUTE', async () => {
-    const res = await call('GET', `/v1/swap/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=${MINT}&amount=500000000&slippageBps=50`)
+    const res = await call(
+      'GET',
+      `/v1/swap/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=${MINT}&amount=500000000&slippageBps=50`,
+    )
     expect(res.status).toBe(422)
     expect(await res.json()).toMatchObject({ error: { code: 'NO_ROUTE' } })
   })
@@ -149,7 +173,9 @@ describe('HTTP API', () => {
     env.ctx.cache.delete(`pools:${MINT}`)
     const created = await runWatchCycle(env.ctx)
     expect(created).toBe(2)
-    const alerts = (await (await call('GET', '/v1/alerts')).json()) as { items: { type: string; title: string; body: string }[] }
+    const alerts = (await (await call('GET', '/v1/alerts')).json()) as {
+      items: { type: string; title: string; body: string }[]
+    }
     expect(alerts.items.map((a) => a.type).sort()).toEqual(['large_sell', 'liquidity_drop'])
     expect(alerts.items.find((a) => a.type === 'liquidity_drop')!.title).toBe('BonkAI liquidity down 42%')
     expect(alerts.items.find((a) => a.type === 'large_sell')!.body).toBe('One wallet sold $7.2K. Price moved −2.1%.')
@@ -158,7 +184,9 @@ describe('HTTP API', () => {
     // Same conditions again: no duplicate alerts.
     expect(await runWatchCycle(env.ctx)).toBe(0)
 
-    const list = (await (await call('GET', '/v1/watchlist')).json()) as { items: { triggered: string[]; sparkline: number[] }[] }
+    const list = (await (await call('GET', '/v1/watchlist')).json()) as {
+      items: { triggered: string[]; sparkline: number[] }[]
+    }
     expect(list.items[0]!.triggered.sort()).toEqual(['large_sell', 'liquidity_drop'])
     expect(list.items[0]!.sparkline).toEqual([0.0004, 0.0005])
   })

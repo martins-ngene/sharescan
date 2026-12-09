@@ -5,6 +5,12 @@ const expoConfig = require('eslint-config-expo/flat')
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['anchor/src/client/js/generated/*', 'anchor/src/client/flags/generated/*', 'backend/*', 'anchor/target/*', 'dist/*'],
+    ignores: [
+      'anchor/src/client/js/generated/*',
+      'anchor/src/client/flags/generated/*',
+      'backend/*',
+      'anchor/target/*',
+      'dist/*',
+    ],
   },
 ])

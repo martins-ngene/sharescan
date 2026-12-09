@@ -20,7 +20,18 @@ if (!program) {
 const anchorDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const output = execFileSync(
   'cargo',
-  ['test', '-p', program, '--features', 'idl-build', '__anchor_private_print_idl', '--', '--show-output', '--quiet', '--test-threads=1'],
+  [
+    'test',
+    '-p',
+    program,
+    '--features',
+    'idl-build',
+    '__anchor_private_print_idl',
+    '--',
+    '--show-output',
+    '--quiet',
+    '--test-threads=1',
+  ],
   {
     cwd: anchorDir,
     encoding: 'utf8',

@@ -3,17 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@project/anchor": [
-        "./anchor/src"
-      ],
-      "@sharescan/sdk": [
-        "./packages/sdk/src"
-      ]
+      "@project/anchor": ["./anchor/src"],
+      "@sharescan/sdk": ["./packages/sdk/src"]
     }
   },
-  "exclude": [
-    "anchor",
-    "backend",
-    "node_modules"
-  ]
+  "exclude": ["anchor", "backend", "node_modules"]
 }

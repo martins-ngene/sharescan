@@ -175,7 +175,7 @@ export interface TokenDetail {
   token: TokenSummary
   market: MarketSnapshot
   /** Latest cached verdict, or null if never scanned. Call getVerdict for a fresh one. */
-  verdict: Pick<Verdict, 'score' | 'level' | 'headline' | 'scannedAt'> & { redFlagCount: number } | null
+  verdict: (Pick<Verdict, 'score' | 'level' | 'headline' | 'scannedAt'> & { redFlagCount: number }) | null
   watching: boolean
   attribution: Attribution
 }

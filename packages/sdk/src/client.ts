@@ -67,7 +67,11 @@ export function createShareScanClient(options: ShareScanClientOptions) {
   const doFetch = options.fetch ?? fetch
   const timeoutMs = options.timeoutMs ?? 15_000
 
-  async function request<T>(method: string, path: string, init: { body?: unknown; query?: Query; auth?: boolean } = {}) {
+  async function request<T>(
+    method: string,
+    path: string,
+    init: { body?: unknown; query?: Query; auth?: boolean } = {},
+  ) {
     const url = new URL(baseUrl + path)
     for (const [key, value] of Object.entries(init.query ?? {})) {
       if (value !== undefined) url.searchParams.set(key, String(value))
@@ -133,16 +137,14 @@ export function createShareScanClient(options: ShareScanClientOptions) {
 
     // Watchlist and alerts ----------------------------------------------------
     getWatchlist: () => request<WatchlistResponse>('GET', '/v1/watchlist'),
-    watch: (mint: string, body: WatchRequest = {}) =>
-      request<WatchItem>('PUT', `/v1/watchlist/${enc(mint)}`, { body }),
+    watch: (mint: string, body: WatchRequest = {}) => request<WatchItem>('PUT', `/v1/watchlist/${enc(mint)}`, { body }),
     unwatch: (mint: string) => request<void>('DELETE', `/v1/watchlist/${enc(mint)}`),
     listAlerts: (limit = 20) => request<AlertListResponse>('GET', '/v1/alerts', { query: { limit } }),
     getSettings: () => request<AlertSettings>('GET', '/v1/settings'),
     updateSettings: (patch: Partial<AlertSettings>) => request<AlertSettings>('PUT', '/v1/settings', { body: patch }),
 
     // Swaps -------------------------------------------------------------------
-    getSwapQuote: (query: SwapQuoteRequest) =>
-      request<SwapQuote>('GET', '/v1/swap/quote', { query: { ...query } }),
+    getSwapQuote: (query: SwapQuoteRequest) => request<SwapQuote>('GET', '/v1/swap/quote', { query: { ...query } }),
     buildSwapTransaction: (body: SwapTransactionRequest) =>
       request<SwapTransactionResponse>('POST', '/v1/swap/transaction', { body }),
     confirmSwap: (body: SwapConfirmRequest) => request<{ ok: true }>('POST', '/v1/swap/confirm', { body }),

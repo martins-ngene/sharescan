@@ -101,7 +101,9 @@ async function checkMint(ctx: AppContext, mint: string, watchers: Row[]): Promis
     const minThreshold = Math.min(...watchers.map((w) => w.large_sell_usd))
     const trades = await ctx.coingecko.poolTrades(pool.address, minThreshold)
     // A sell of *our* token is a trade whose input is our mint.
-    const sells = trades.filter((t) => t.from_token_address === mint || (t.kind === 'sell' && pool.baseTokenAddress === mint))
+    const sells = trades.filter(
+      (t) => t.from_token_address === mint || (t.kind === 'sell' && pool.baseTokenAddress === mint),
+    )
     const priceMove = num(pool.price_change_percentage?.m5)
     const markChecked = ctx.db.prepare('UPDATE watches SET last_trade_check = ? WHERE device_id = ? AND mint = ?')
     const now = nowIso()
@@ -146,7 +148,13 @@ function largeSellAlert(w: Row, mint: string, trade: CgTrade, count: number, pri
     type: 'large_sell',
     title: `Large sell on ${w.name}`,
     body: count > 1 ? `${count} large sells, the biggest ${size}.${move}` : `One wallet sold ${size}.${move}`,
-    data: { volumeUsd: Math.round(Number(trade.volume_in_usd)), count, priceMovePct: priceMove, txHash: trade.tx_hash, seller: trade.tx_from_address },
+    data: {
+      volumeUsd: Math.round(Number(trade.volume_in_usd)),
+      count,
+      priceMovePct: priceMove,
+      txHash: trade.tx_hash,
+      seller: trade.tx_from_address,
+    },
     dedupeKey: `sell:${trade.tx_hash}`,
   }
 }
@@ -170,7 +178,18 @@ function storeAlerts(ctx: AppContext, alerts: NewAlert[]): (NewAlert & { id: str
   const inserted: (NewAlert & { id: string })[] = []
   for (const alert of alerts) {
     const id = randomUUID()
-    const res = insert.run(id, alert.deviceId, alert.mint, alert.symbol, alert.type, alert.title, alert.body, JSON.stringify(alert.data), alert.dedupeKey, nowIso())
+    const res = insert.run(
+      id,
+      alert.deviceId,
+      alert.mint,
+      alert.symbol,
+      alert.type,
+      alert.title,
+      alert.body,
+      JSON.stringify(alert.data),
+      alert.dedupeKey,
+      nowIso(),
+    )
     if (res.changes > 0) inserted.push({ ...alert, id })
   }
   return inserted

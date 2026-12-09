@@ -23,7 +23,11 @@ scans.post('/scans', async (c) => {
   const ctx = c.get('ctx')
   const body = parseWith(
     z
-      .object({ address: addressSchema.optional(), text: z.string().max(10_000).optional(), source: shareSourceSchema.optional() })
+      .object({
+        address: addressSchema.optional(),
+        text: z.string().max(10_000).optional(),
+        source: shareSourceSchema.optional(),
+      })
       .refine((b) => b.address || b.text, 'send address or text'),
     await readJson(c.req),
   )
@@ -108,7 +112,9 @@ scans.get('/me/summary', (c) => {
   const db = c.get('ctx').db
   const weekAgo = new Date(Date.now() - 7 * 24 * 3600_000).toISOString()
   const scansThisWeek = (
-    db.prepare('SELECT COUNT(*) AS n FROM scans WHERE device_id = ? AND scanned_at >= ?').get(device.id, weekAgo) as { n: number }
+    db.prepare('SELECT COUNT(*) AS n FROM scans WHERE device_id = ? AND scanned_at >= ?').get(device.id, weekAgo) as {
+      n: number
+    }
   ).n
   const highRiskSkipped = (
     db
@@ -118,6 +124,7 @@ scans.get('/me/summary', (c) => {
       )
       .get(device.id, weekAgo) as { n: number }
   ).n
-  const watching = (db.prepare('SELECT COUNT(*) AS n FROM watches WHERE device_id = ?').get(device.id) as { n: number }).n
+  const watching = (db.prepare('SELECT COUNT(*) AS n FROM watches WHERE device_id = ?').get(device.id) as { n: number })
+    .n
   return c.json<HomeSummary>({ scansThisWeek, highRiskSkipped, watching })
 })

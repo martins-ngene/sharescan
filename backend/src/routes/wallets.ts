@@ -12,7 +12,10 @@ wallets.get('/:address/holdings', async (c) => {
   const ctx = c.get('ctx')
   const address = assertAddress(c.req.param('address'))
   const data = await ctx.cache.wrap(`holdings:${address}`, 20_000, async () => {
-    const [lamports, accounts] = await Promise.all([ctx.rpc.getBalanceLamports(address), ctx.rpc.getTokenAccounts(address)])
+    const [lamports, accounts] = await Promise.all([
+      ctx.rpc.getBalanceLamports(address),
+      ctx.rpc.getTokenAccounts(address),
+    ])
     const [prices, meta, seekerGenesisHolder] = await Promise.all([
       ctx.coingecko.simplePrices([SOL_MINT, ...accounts.map((a) => a.mint)]),
       ctx.coingecko.tokensMulti(accounts.map((a) => a.mint)).catch(() => new Map()),
@@ -25,7 +28,8 @@ wallets.get('/:address/holdings', async (c) => {
       .filter((a) => !(a.decimals === 0 && a.amountRaw === '1' && !prices.get(a.mint)?.priceUsd)) // skip NFTs (incl. the SGT)
       .map((a) => {
         const price = prices.get(a.mint)?.priceUsd ?? null
-        const scan = latestScan.get(a.mint) as { score: number; symbol: string; name: string; image_url: string | null } | undefined
+        const scan = latestScan.get(a.mint) as
+          { score: number; symbol: string; name: string; image_url: string | null } | undefined
         const info = meta.get(a.mint)
         return {
           mint: a.mint,

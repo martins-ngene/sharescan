@@ -76,10 +76,20 @@ export function assessRisk(input: RiskInputs): RiskResult {
     })
   } else {
     if (input.freezeAuthorityActive === false) {
-      findings.push({ id: 'freeze_authority', severity: 'ok', title: 'Freeze authority revoked', detail: 'Nobody can freeze your balance.' })
+      findings.push({
+        id: 'freeze_authority',
+        severity: 'ok',
+        title: 'Freeze authority revoked',
+        detail: 'Nobody can freeze your balance.',
+      })
     }
     if (input.mintAuthorityActive === false) {
-      findings.push({ id: 'mint_authority', severity: 'ok', title: 'Mint authority revoked', detail: 'Nobody can print more of this token.' })
+      findings.push({
+        id: 'mint_authority',
+        severity: 'ok',
+        title: 'Mint authority revoked',
+        detail: 'Nobody can print more of this token.',
+      })
     }
   }
   if (input.freezeAuthorityActive === null && input.mintAuthorityActive === null) {
@@ -160,7 +170,12 @@ export function assessRisk(input: RiskInputs): RiskResult {
           detail: 'The pool is under a week old.',
         })
       } else {
-        findings.push({ id: 'pool_age', severity: 'ok', title: `Pool ${age} old`, detail: 'The pool has been trading for a while.' })
+        findings.push({
+          id: 'pool_age',
+          severity: 'ok',
+          title: `Pool ${age} old`,
+          detail: 'The pool has been trading for a while.',
+        })
       }
     }
 
@@ -231,7 +246,12 @@ function buildHeadline(level: RiskLevel, findings: Finding[]): string {
   )
 
   if (level === 'HIGH') {
-    const lead = critical === 0 ? 'Several warning signs.' : critical === 1 ? 'One critical flag.' : `${spell(critical)} critical flags.`
+    const lead =
+      critical === 0
+        ? 'Several warning signs.'
+        : critical === 1
+          ? 'One critical flag.'
+          : `${spell(critical)} critical flags.`
     return `${lead} Only buy what you can afford to lose entirely.`
   }
   if (level === 'MEDIUM') {

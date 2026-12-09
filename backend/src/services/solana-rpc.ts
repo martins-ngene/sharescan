@@ -72,7 +72,15 @@ export class SolanaRpc {
           value: {
             account: {
               owner: string
-              data: { parsed: { info: { mint: string; owner: string; tokenAmount: { amount: string; decimals: number; uiAmountString: string } } } }
+              data: {
+                parsed: {
+                  info: {
+                    mint: string
+                    owner: string
+                    tokenAmount: { amount: string; decimals: number; uiAmountString: string }
+                  }
+                }
+              }
             }
           }[]
         }>('getTokenAccountsByOwner', [owner, filter, { encoding: 'jsonParsed', commitment: 'confirmed' }]),
@@ -126,7 +134,20 @@ export class SolanaRpc {
     const res = await this.call<{
       value: {
         owner: string
-        data: { parsed?: { type?: string; info?: { mintAuthority?: string | null; freezeAuthority?: string | null; decimals?: number; supply?: string; extensions?: { extension: string }[] } } } | [string, string]
+        data:
+          | {
+              parsed?: {
+                type?: string
+                info?: {
+                  mintAuthority?: string | null
+                  freezeAuthority?: string | null
+                  decimals?: number
+                  supply?: string
+                  extensions?: { extension: string }[]
+                }
+              }
+            }
+          | [string, string]
       } | null
     }>('getAccountInfo', [address, { encoding: 'jsonParsed', commitment: 'confirmed' }])
     const value = res.value

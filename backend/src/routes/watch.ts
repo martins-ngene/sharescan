@@ -15,7 +15,11 @@ watch.get('/watchlist', async (c) => {
   const device = requireDevice(c.get('device'))
   const ctx = c.get('ctx')
   const items = await buildWatchItems(ctx, device)
-  return c.json<WatchlistResponse>({ items, pollIntervalSeconds: ctx.config.WATCH_POLL_SECONDS, attribution: ATTRIBUTION })
+  return c.json<WatchlistResponse>({
+    items,
+    pollIntervalSeconds: ctx.config.WATCH_POLL_SECONDS,
+    attribution: ATTRIBUTION,
+  })
 })
 
 watch.put('/watchlist/:mint', async (c) => {
@@ -28,7 +32,9 @@ watch.put('/watchlist/:mint', async (c) => {
     raw ?? {},
   )
   const facts = await loadTokenFacts(ctx, mint)
-  const count = (ctx.db.prepare('SELECT COUNT(*) AS n FROM watches WHERE device_id = ?').get(device.id) as { n: number }).n
+  const count = (
+    ctx.db.prepare('SELECT COUNT(*) AS n FROM watches WHERE device_id = ?').get(device.id) as { n: number }
+  ).n
   if (count >= 50) throw new ApiError('BAD_REQUEST', 'You can watch up to 50 tokens.')
   ctx.db
     .prepare(

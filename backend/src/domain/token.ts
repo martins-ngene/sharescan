@@ -89,9 +89,7 @@ export async function loadTokenFacts(ctx: AppContext, mint: string, allowPoolRes
     poolAgeSeconds: createdAt ? Math.max(0, Math.round((Date.now() - Date.parse(createdAt)) / 1000)) : null,
     top10HolderPct: num(holders?.distribution_percentage?.top_10),
     holderCount: holders?.count ?? null,
-    mainPool: main
-      ? { address: main.address, name: main.name, dex: main.dexId, createdAt }
-      : null,
+    mainPool: main ? { address: main.address, name: main.name, dex: main.dexId, createdAt } : null,
   }
 
   return {

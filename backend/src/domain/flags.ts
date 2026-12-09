@@ -54,7 +54,9 @@ async function fetchFlags(ctx: AppContext, filter: { mint?: string; handle?: str
   ]
   if (filter.mint) filters.push({ memcmp: { offset: FLAG_OFFSETS.mint, bytes: filter.mint } })
   if (filter.handle) {
-    filters.push({ memcmp: { offset: FLAG_OFFSETS.sourceHandle, bytes: handleFilterBytes(filter.handle), encoding: 'base64' } })
+    filters.push({
+      memcmp: { offset: FLAG_OFFSETS.sourceHandle, bytes: handleFilterBytes(filter.handle), encoding: 'base64' },
+    })
   }
   const accounts = await ctx.flagsRpc.getProgramAccounts(ctx.config.FLAGS_PROGRAM_ID, filters)
   return accounts
@@ -100,7 +102,10 @@ export function emptyFlagSummary(): FlagSummary {
 
 async function summarize(ctx: AppContext, flags: DecodedFlag[]): Promise<FlagSummary> {
   const summary = emptyFlagSummary()
-  const sgt = await seekerGenesisStatus(ctx, flags.map((f) => f.flagger))
+  const sgt = await seekerGenesisStatus(
+    ctx,
+    flags.map((f) => f.flagger),
+  )
   const records: FlagRecord[] = flags.map((f) => ({ ...f, seekerGenesis: sgt.get(f.flagger) ?? false }))
   summary.total = records.length
   summary.seekerGenesisCount = records.filter((r) => r.seekerGenesis).length

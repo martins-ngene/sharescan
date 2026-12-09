@@ -35,7 +35,11 @@ swap.get('/quote', async (c) => {
   const quote = await ctx.jupiter.quote(q)
   const quoteId = randomUUID()
   const expiresAt = Date.now() + QUOTE_TTL_MS
-  ctx.cache.set(`quote:${quoteId}`, { deviceId: device.id, quote, expiresAt } satisfies StoredQuote, QUOTE_TTL_MS + 5_000)
+  ctx.cache.set(
+    `quote:${quoteId}`,
+    { deviceId: device.id, quote, expiresAt } satisfies StoredQuote,
+    QUOTE_TTL_MS + 5_000,
+  )
   const hops = quote.routePlan?.length ?? 1
   return c.json<SwapQuote>({
     quoteId,
@@ -66,7 +70,15 @@ swap.post('/transaction', async (c) => {
       `INSERT OR REPLACE INTO swaps (quote_id, device_id, input_mint, output_mint, in_amount, out_amount, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(body.quoteId, device.id, stored.quote.inputMint, stored.quote.outputMint, stored.quote.inAmount, stored.quote.outAmount, nowIso())
+    .run(
+      body.quoteId,
+      device.id,
+      stored.quote.inputMint,
+      stored.quote.outputMint,
+      stored.quote.inAmount,
+      stored.quote.outAmount,
+      nowIso(),
+    )
   return c.json<SwapTransactionResponse>({
     transaction: result.swapTransaction,
     lastValidBlockHeight: result.lastValidBlockHeight,

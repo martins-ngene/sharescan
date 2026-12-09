@@ -102,7 +102,9 @@ function medianOf(values: number[]): number {
 }
 
 function rowsFor(ctx: AppContext, handle: string): ShareRow[] {
-  return ctx.db.prepare('SELECT * FROM shares WHERE handle = ? ORDER BY shared_at DESC').all(handle) as unknown as ShareRow[]
+  return ctx.db
+    .prepare('SELECT * FROM shares WHERE handle = ? ORDER BY shared_at DESC')
+    .all(handle) as unknown as ShareRow[]
 }
 
 export async function getShillerProfile(ctx: AppContext, handle: string): Promise<ShillerProfile> {
@@ -148,12 +150,21 @@ export function listShillers(ctx: AppContext, query: string | undefined): Shille
   return handles.map((h) => {
     const outcomes = (
       ctx.db
-        .prepare('SELECT change_24h_pct FROM shares WHERE handle = ? AND settled_at IS NOT NULL AND change_24h_pct IS NOT NULL')
+        .prepare(
+          'SELECT change_24h_pct FROM shares WHERE handle = ? AND settled_at IS NOT NULL AND change_24h_pct IS NOT NULL',
+        )
         .all(h.handle) as { change_24h_pct: number }[]
     ).map((r) => r.change_24h_pct)
     // Flags are left out of list scores to avoid an RPC call per row; the profile includes them.
     const result = scoreShiller(outcomes, { total: 0, seekerGenesis: 0 })
-    return { handle: h.handle, kind: h.kind, label: h.label, score: result.score, scoreLabel: result.label, tokensShared: h.shared }
+    return {
+      handle: h.handle,
+      kind: h.kind,
+      label: h.label,
+      score: result.score,
+      scoreLabel: result.label,
+      tokensShared: h.shared,
+    }
   })
 }
 
@@ -161,7 +172,11 @@ export function listShillers(ctx: AppContext, query: string | undefined): Shille
 export async function settleDueShares(ctx: AppContext): Promise<number> {
   const due = ctx.db
     .prepare('SELECT handle, mint, price_at_share FROM shares WHERE settled_at IS NULL AND shared_at <= ? LIMIT 200')
-    .all(new Date(Date.now() - DAY_MS).toISOString()) as { handle: string; mint: string; price_at_share: number | null }[]
+    .all(new Date(Date.now() - DAY_MS).toISOString()) as {
+    handle: string
+    mint: string
+    price_at_share: number | null
+  }[]
   if (due.length === 0) return 0
   const prices = await ctx.coingecko.simplePrices(due.map((d) => d.mint))
   const update = ctx.db.prepare(

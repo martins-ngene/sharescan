@@ -37,7 +37,12 @@ describe('assessRisk (calibrated against the design examples)', () => {
     expect(r.level).toBe('MEDIUM')
     expect(r.score).toBeGreaterThanOrEqual(40)
     expect(r.findings.map((f) => f.title)).toEqual(
-      expect.arrayContaining(['Sellers outpace buyers', 'Pool created 9 hours ago', 'Top 10 wallets hold 34%', 'Mint and freeze revoked']),
+      expect.arrayContaining([
+        'Sellers outpace buyers',
+        'Pool created 9 hours ago',
+        'Top 10 wallets hold 34%',
+        'Mint and freeze revoked',
+      ]),
     )
     expect(r.headline).toBe("No traps in the contract, but it's young and sellers are in control. Size small.")
   })
@@ -55,7 +60,10 @@ describe('assessRisk (calibrated against the design examples)', () => {
     })
     expect(r.level).toBe('HIGH')
     expect(r.findings[0]).toMatchObject({ id: 'freeze_authority', severity: 'critical' })
-    expect(r.findings.find((f) => f.id === 'mint_authority')).toMatchObject({ severity: 'ok', title: 'Mint authority revoked' })
+    expect(r.findings.find((f) => f.id === 'mint_authority')).toMatchObject({
+      severity: 'ok',
+      title: 'Mint authority revoked',
+    })
     expect(r.headline).toMatch(/^Two critical flags\. Only buy what you can afford to lose entirely\.$/)
   })
 

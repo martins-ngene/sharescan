@@ -165,9 +165,9 @@ export class CoinGeckoClient {
   /** Pools for a token, deepest first (CoinGecko's default sort). */
   tokenPools(mint: string): Promise<CgPool[]> {
     return this.cache.wrap(`pools:${mint}`, 30_000, async () => {
-      const res = await this.getOrNull<{ data: JsonApiResource<Omit<CgPool, 'dexId' | 'baseTokenAddress' | 'quoteTokenAddress'>>[] }>(
-        `/onchain/networks/${NETWORK}/tokens/${mint}/pools`,
-      )
+      const res = await this.getOrNull<{
+        data: JsonApiResource<Omit<CgPool, 'dexId' | 'baseTokenAddress' | 'quoteTokenAddress'>>[]
+      }>(`/onchain/networks/${NETWORK}/tokens/${mint}/pools`)
       return (res?.data ?? []).map(toPool)
     })
   }
@@ -175,9 +175,9 @@ export class CoinGeckoClient {
   /** Resolves a pool/pair address (e.g. a DEX Screener link) to a pool. */
   pool(address: string): Promise<CgPool | null> {
     return this.cache.wrap(`pool:${address}`, 30_000, async () => {
-      const res = await this.getOrNull<{ data: JsonApiResource<Omit<CgPool, 'dexId' | 'baseTokenAddress' | 'quoteTokenAddress'>> }>(
-        `/onchain/networks/${NETWORK}/pools/${address}`,
-      )
+      const res = await this.getOrNull<{
+        data: JsonApiResource<Omit<CgPool, 'dexId' | 'baseTokenAddress' | 'quoteTokenAddress'>>
+      }>(`/onchain/networks/${NETWORK}/pools/${address}`)
       return res ? toPool(res.data) : null
     })
   }
