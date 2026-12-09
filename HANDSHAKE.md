@@ -75,6 +75,29 @@ backend issues, which you keep in `expo-secure-store`.
 
 ---
 
+### 3.1 Scan to verdict
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as App
+    participant B as Backend
+    participant CG as CoinGecko
+    participant RPC as Solana RPC
+    U->>A: Share post to ShareScan
+    A->>B: POST /v1/scans { text }
+    B->>B: parseSharedText (address + @handle)
+    par in parallel
+        B->>CG: token, token info, pools
+        B->>RPC: mint account (authorities)
+        B->>RPC: sharescan_flags accounts for mint
+    end
+    B->>B: assessRisk → score, level, findings
+    B->>B: record scan + share (Shiller Score)
+    B-->>A: { scanId, verdict }
+    A-->>U: Verdict sheet (Data by CoinGecko)
+```
+
 ## 4. App setup the frontend needs to do once
 
 ### 4.1 Client and device token
@@ -229,6 +252,30 @@ designs already place it in the footer of each screen; keep it there.
 
 ## 7. Swap flow (Mobile Wallet Adapter)
 
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant B as Backend
+    participant J as Jupiter
+    participant W as Wallet (MWA)
+    participant S as Solana
+    A->>B: GET /v1/swap/quote
+    B->>J: /quote
+    alt no route
+        B-->>A: 422 NO_ROUTE → "No swap route yet"
+    else route
+        B-->>A: SwapQuote { quoteId, expiresAt }
+        A->>B: POST /v1/swap/transaction { quoteId, userPublicKey }
+        B->>J: /swap
+        B-->>A: base64 unsigned tx
+        A->>W: signAndSendTransaction
+        W->>S: send
+        W-->>A: signature
+        A->>S: wait for confirmation
+        A->>B: POST /v1/swap/confirm
+    end
+```
+
 ```ts
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { getBase58Decoder } from '@solana/kit'
@@ -268,6 +315,22 @@ disable the slider for 3 s and require "I understand the risks".
 ---
 
 ## 8. Flag flow (sharescan_flags program)
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant W as Wallet (MWA)
+    participant P as sharescan_flags
+    participant B as Backend
+    A->>A: getFlagTokenInstructions (submit_flag + memo)
+    A->>W: sign and send
+    W->>P: submit_flag(reason, handle)
+    P->>P: init Flag PDA, bump TokenFlagStats
+    A->>B: GET /v1/tokens/:mint/flags
+    B->>P: getProgramAccounts (memcmp on mint)
+    B->>B: Seeker Genesis check per flagger (cached 24h)
+    B-->>A: FlagSummary
+```
 
 ```ts
 import { getFlagTokenInstructions, buildFlagMemo } from '@project/anchor'
@@ -314,6 +377,26 @@ returns `FlagRecord.seekerGenesis` and `FlagSummary.seekerGenesisCount`.
 ---
 
 ## 9. What the backend does in the background
+
+```mermaid
+sequenceDiagram
+    participant Wk as Watch worker (every 60s)
+    participant CG as CoinGecko
+    participant J as Jupiter
+    participant DB as SQLite
+    participant E as Expo push
+    participant Ph as Phone
+    Wk->>DB: watched mints + each device's thresholds
+    loop each mint (once, shared by all watchers)
+        Wk->>CG: pools (liquidity), trades over threshold
+        opt watch has notifyOnRoute
+            Wk->>J: quote SOL → mint
+        end
+        Wk->>DB: insert alerts (de-duplicated)
+    end
+    Wk->>E: push unless push off or quiet hours
+    E->>Ph: "Moonwire liquidity down 34%" [Sell now] [Rescan]
+```
 
 - **Watch worker** (every `WATCH_POLL_SECONDS`, default 60): for each watched
   mint it reads the deepest pool's liquidity and recent large trades from
