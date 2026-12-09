@@ -110,7 +110,12 @@ npm run idl:flags          # rebuild the IDL with cargo only, then regenerate th
 npm run anchor:test        # full localnet tests (needs Solana + Anchor CLIs)
 ```
 
-Deploying to devnet (needs the Solana and Anchor CLIs and a funded devnet wallet):
+**Live on devnet:** [`6ZWRPxEsosgpJMrNECEbmWfcR89Tic94zs7qohbLQgDG`](https://explorer.solana.com/address/6ZWRPxEsosgpJMrNECEbmWfcR89Tic94zs7qohbLQgDG?cluster=devnet)
+(devnet build, which also accepts empty accounts as mints so you can test without creating tokens).
+
+Deploying to devnet needs Agave (Solana CLI) 4.4+, Anchor 1.2.2 and a funded devnet wallet.
+Devnet only accepts new programs in the SBPFv3 format, which older toolchains cannot build
+(the deploy fails with "Detected sbpf_version required by the executable which are not enabled").
 
 ```bash
 cd anchor && anchor build -- --features devnet && anchor program deploy --provider.cluster devnet
