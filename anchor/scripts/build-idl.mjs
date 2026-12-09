@@ -46,14 +46,20 @@ const output = execFileSync(
   },
 )
 
+// Anchor 1.1 prints the address block as JSON ("\"6ZWR…\""), 1.2 as a bare string.
+const parseBlock = (kind, text) => {
+  if (kind !== 'address') return JSON.parse(text)
+  const trimmed = text.trim()
+  return trimmed.startsWith('"') ? JSON.parse(trimmed) : trimmed
+}
 const blocks = [...output.matchAll(/--- IDL begin (\w+) ---\n([\s\S]*?)\n--- IDL end \1 ---/g)].map((m) => ({
   kind: m[1],
-  json: JSON.parse(m[2]),
+  json: parseBlock(m[1], m[2]),
 }))
 
 const idl = blocks.find((b) => b.kind === 'program')?.json
 if (!idl) throw new Error('No program IDL in cargo output')
-idl.address = JSON.parse(blocks.find((b) => b.kind === 'address')?.json ?? '""')
+idl.address = blocks.find((b) => b.kind === 'address')?.json ?? ''
 idl.constants = blocks.filter((b) => b.kind === 'const').map((b) => b.json)
 idl.errors = blocks.find((b) => b.kind === 'errors')?.json ?? []
 idl.events = []

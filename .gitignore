@@ -54,6 +54,7 @@ app-example
 /anchor/target/release
 /anchor/target/sbf-solana-solana
 /anchor/target/sbpf-solana-solana
+/anchor/target/sbpfv*-solana-solana
 /anchor/target/test-ledger
 /anchor/target/tmp
 **/*.rs.bk
