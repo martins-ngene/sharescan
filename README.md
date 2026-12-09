@@ -22,6 +22,60 @@ All code in this repository was written during the hackathon, from 9 December 20
 | `anchor/programs/sharescan_flags/` | Solana program storing community token flags                                                 |
 | `anchor/src/client/flags/`         | Generated typed program client plus transaction helpers                                      |
 
+## Documentation
+
+| Doc                                                                                        | For                                                                                                                         |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| This README                                                                                | What ShareScan is, how it fits together, setup and deploy                                                                   |
+| [HANDSHAKE.md](HANDSHAKE.md)                                                               | Frontend contract: screen-to-endpoint map, HTTP API, errors, swap and flag wallet flows, program accounts, open assumptions |
+| [`packages/sdk/src/types.ts`](packages/sdk/src/types.ts)                                   | Every request and response shape, with comments (the source of truth)                                                       |
+| [`backend/.env.example`](backend/.env.example), [`.env.example`](.env.example)             | Every config value, with what it does                                                                                       |
+| [`backend/src/domain/risk.ts`](backend/src/domain/risk.ts)                                 | How the risk score and findings are computed                                                                                |
+| [`backend/src/domain/shillers.ts`](backend/src/domain/shillers.ts)                         | How the Shiller Score is computed                                                                                           |
+| [`anchor/programs/sharescan_flags/src/lib.rs`](anchor/programs/sharescan_flags/src/lib.rs) | The on-chain flags program                                                                                                  |
+
+## Architecture
+
+```
+ Android share sheet / QR / paste
+              │ text or address
+              ▼
+   ┌──────────────────────┐   HTTPS + device token    ┌────────────────────────────┐
+   │  Expo app (src/)     │ ────────────────────────▶ │  backend/ (Hono, Node 22)  │
+   │  @sharescan/sdk      │ ◀──────────────────────── │  SQLite, 60 s watch worker │
+   │  MWA (wallet-ui)     │                           └─────┬───────────┬──────────┘
+   └──────────┬───────────┘                                 │           │
+              │ sign and send                      CoinGecko onchain   Jupiter, Solana RPC,
+              ▼                                    (key stays here)    Expo push
+   Wallet (Seed Vault, Phantom, Fake Wallet)
+              │
+              ▼
+   Solana: Jupiter swaps, sharescan_flags program
+```
+
+### How it works
+
+1. **Scan.** The app sends shared text or an address to `POST /v1/scans`. The
+   backend pulls the address and the poster's handle out of the text, then reads
+   CoinGecko (token data, security info, pools) and the mint account on chain in
+   parallel, plus any community flags from the `sharescan_flags` program.
+2. **Verdict.** A deterministic engine turns those facts into a 0 to 100 risk
+   score, a LOW / MEDIUM / HIGH level, a one-line headline and plain-language
+   findings (freeze authority, holder concentration, pool age, liquidity, sell
+   pressure, flags).
+3. **Act.** Swap: the backend gets a Jupiter quote and builds the unsigned
+   transaction, and the wallet signs and sends it over Mobile Wallet Adapter.
+   Watch: a worker checks watched tokens every 60 seconds and pushes alerts for
+   liquidity drops, large sells, or a swap route opening. Walk away: the user
+   signs a flag into the `sharescan_flags` program, which every ShareScan user
+   then sees.
+4. **Shiller Score.** Each share records who posted the address and the price.
+   24 hours later the backend prices it again, and each account's score is
+   built from those outcomes and the on-chain flags that name it.
+
+Secrets (CoinGecko key, Jupiter key, RPC URL) live only in `backend/.env`. The
+APK holds no keys, only a per-device token the backend issues.
+
 ## Setup
 
 Requirements: Node 22.13+, Android Studio or a Seeker, and for program work Rust
