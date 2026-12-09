@@ -72,9 +72,13 @@ seconds), so host it where a process can stay up with a small disk: Railway,
 Fly.io or Render, with a volume mounted at `/data`.
 
 ```bash
-docker build -f backend/Dockerfile -t sharescan-api .
-docker run -p 8787:8787 --env-file backend/.env -v sharescan-data:/data sharescan-api
+docker compose up -d --build   # reads backend/.env, stores data in a named volume
+curl localhost:8787/health
 ```
+
+The app itself is not containerised: judges install the APK, and the APK
+talks to your deployed API through `EXPO_PUBLIC_SHARESCAN_API_URL`, which is
+baked in at build time. Deploy the API before building the release APK.
 
 Set `TRUST_PROXY=true` behind the host's proxy.
 

@@ -1,0 +1,23 @@
+# One command to run the ShareScan API locally or on a VM:
+#   cp backend/.env.example backend/.env   # add your CoinGecko key
+#   docker compose up -d --build
+# The mobile app is not containerised: judges install the APK, which talks to
+# a deployed copy of this API.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      DATABASE_PATH: /data/sharescan.sqlite
+      HOST: 0.0.0.0
+      PORT: 8787
+    ports:
+      - '8787:8787'
+    volumes:
+      - sharescan-data:/data
+    restart: unless-stopped
+
+volumes:
+  sharescan-data:
