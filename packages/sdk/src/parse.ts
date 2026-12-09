@@ -12,7 +12,7 @@ export function base58Decode(input: string): Uint8Array | null {
     if (value === undefined) return null
     let carry = value
     for (let i = 0; i < bytes.length; i++) {
-      carry += bytes[i] * 58
+      carry += bytes[i]! * 58
       bytes[i] = carry & 0xff
       carry >>= 8
     }
@@ -59,15 +59,13 @@ const X_RESERVED = new Set(['home', 'i', 'intent', 'search', 'share', 'explore',
 
 /** Finds who shared the post from links in the shared text. Returns null when unknown. */
 export function detectSource(text: string): ShareSource | null {
-  const x = text.match(X_URL)
-  if (x && !X_RESERVED.has(x[1].toLowerCase())) {
-    const handle = normalizeHandle(x[1])
-    return { kind: 'x', handle, label: `@${x[1]}` }
+  const x = text.match(X_URL)?.[1]
+  if (x && !X_RESERVED.has(x.toLowerCase())) {
+    return { kind: 'x', handle: normalizeHandle(x), label: `@${x}` }
   }
-  const tg = text.match(TG_URL)
+  const tg = text.match(TG_URL)?.[1]
   if (tg) {
-    const handle = normalizeHandle(tg[1])
-    return { kind: 'telegram', handle, label: tg[1] }
+    return { kind: 'telegram', handle: normalizeHandle(tg), label: tg }
   }
   return null
 }
@@ -87,7 +85,7 @@ export function parseSharedText(text: string): ParseResult {
 
   // Solana Pay: prefer the spl-token param, which is the token mint.
   const pay = trimmed.match(/^solana:([1-9A-HJ-NP-Za-km-z]{32,44})(\?[^\s]*)?/)
-  if (pay) {
+  if (pay?.[1]) {
     const params = new URLSearchParams(pay[2]?.slice(1) ?? '')
     const splToken = params.get('spl-token')
     if (splToken && isSolanaAddress(splToken)) return { ok: true, address: splToken, source }
@@ -102,8 +100,8 @@ export function parseSharedText(text: string): ParseResult {
     if (isSolanaAddress(candidate)) return { ok: true, address: candidate, source }
   }
 
-  const evm = trimmed.match(EVM_ADDRESS)
-  if (evm) return { ok: false, reason: 'evm_address', received: shortAddress(evm[0], 6, 4) }
+  const evm = trimmed.match(EVM_ADDRESS)?.[0]
+  if (evm) return { ok: false, reason: 'evm_address', received: shortAddress(evm, 6, 4) }
 
   return { ok: false, reason: 'no_address', received: trimmed ? trimmed.slice(0, 80) : null }
 }
