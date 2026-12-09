@@ -18,6 +18,9 @@ idl-build = ["anchor-lang/idl-build"]
 anchor-debug = []
 custom-heap = []
 custom-panic = []
+# Devnet builds accept mainnet mint addresses that do not exist on devnet,
+# so flags can be tested against real tokens: anchor build -- --features devnet
+devnet = []
 
 
 [dependencies]

@@ -33,11 +33,7 @@ pub struct SubmitFlag<'info> {
 
 pub fn handle_submit_flag(ctx: Context<SubmitFlag>, reason: FlagReason, source_handle: [u8; 32]) -> Result<()> {
     let mint = &ctx.accounts.mint;
-    let owner = *mint.owner;
-    require!(
-        (owner == TOKEN_PROGRAM_ID || owner == TOKEN_2022_PROGRAM_ID) && mint.data_len() >= MINT_BASE_LEN,
-        FlagError::InvalidMint
-    );
+    require!(is_acceptable_mint(mint.owner, mint.data_len()), FlagError::InvalidMint);
     require!(is_valid_handle(&source_handle), FlagError::InvalidHandle);
 
     let now = Clock::get()?.unix_timestamp;
@@ -67,6 +63,17 @@ pub fn handle_submit_flag(ctx: Context<SubmitFlag>, reason: FlagReason, source_h
         created_at: now,
     });
     Ok(())
+}
+
+/// A real SPL Token / Token-2022 mint. Devnet builds also accept an empty,
+/// system-owned address (a mainnet mint that does not exist on devnet).
+pub fn is_acceptable_mint(owner: &Pubkey, data_len: usize) -> bool {
+    let is_mint = (*owner == TOKEN_PROGRAM_ID || *owner == TOKEN_2022_PROGRAM_ID) && data_len >= MINT_BASE_LEN;
+    if cfg!(feature = "devnet") {
+        is_mint || (*owner == anchor_lang::solana_program::system_program::ID && data_len == 0)
+    } else {
+        is_mint
+    }
 }
 
 /// Lowercase a-z, 0-9 and '_', then only zero bytes. All zeros means "no handle".
