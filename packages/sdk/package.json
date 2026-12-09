@@ -1,0 +1,12 @@
+{
+  "name": "@sharescan/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed client, shared API types and helpers for the ShareScan backend",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "peerDependencies": {
+    "@solana/kit": ">=5"
+  }
+}
