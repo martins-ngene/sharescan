@@ -211,6 +211,7 @@
   ],
   "events": [
     {
+      "name": "FlagRetracted",
       "discriminator": [
         185,
         55,
@@ -220,10 +221,10 @@
         203,
         102,
         39
-      ],
-      "name": "FlagRetracted"
+      ]
     },
     {
+      "name": "FlagSubmitted",
       "discriminator": [
         230,
         11,
@@ -233,8 +234,7 @@
         136,
         247,
         21
-      ],
-      "name": "FlagSubmitted"
+      ]
     }
   ],
   "errors": [
@@ -304,11 +304,11 @@
       }
     },
     {
+      "name": "FlagReason",
       "docs": [
         "Why a wallet flagged a token. Order is part of the contract: the app and",
         "backend map these indexes to labels (`FLAG_REASONS` in @sharescan/sdk)."
       ],
-      "name": "FlagReason",
       "type": {
         "kind": "enum",
         "variants": [
@@ -333,6 +333,7 @@
     {
       "name": "FlagRetracted",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "flagger",
@@ -350,13 +351,13 @@
               }
             }
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
       "name": "FlagSubmitted",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "flagger",
@@ -387,8 +388,7 @@
             "name": "created_at",
             "type": "i64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
