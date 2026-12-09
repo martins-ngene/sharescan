@@ -58,3 +58,70 @@ app-example
 /anchor/target/tmp
 **/*.rs.bk
 test-ledger
+
+# ---------------------------------------------------------------------------
+# ShareScan additions
+# ---------------------------------------------------------------------------
+
+# Env files: commit only the *.example templates, never real values
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/.env
+**/.env.*
+!**/.env*.example
+
+# Secrets, keys and wallets (Solana keypairs are plain JSON byte arrays)
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+id.json
+*-keypair.json
+**/keypairs/
+**/wallets/
+anchor/target/deploy/
+service-account*.json
+google-services.json
+credentials.json
+secrets.json
+
+# Build output
+dist/
+build/
+*.apk
+*.aab
+*.ipa
+backend/dist/
+packages/*/dist/
+coverage/
+
+# Local data (backend SQLite store, logs, caches)
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/
+*.log
+logs/
+.cache/
+.turbo/
+.eslintcache
+
+# Rust build output for any crate
+**/target/debug/
+**/target/release/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+Thumbs.db
