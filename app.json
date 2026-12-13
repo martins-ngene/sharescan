@@ -41,6 +41,12 @@
         }
       ],
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f7d06643-ff7c-4397-89f8-0454a747358d"
+      }
+    },
+    "owner": "martins_ngene"
   }
 }
