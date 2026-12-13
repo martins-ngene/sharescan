@@ -1,0 +1,42 @@
+# ShareScan API on Fly.io. Deploy from the repo root (the Dockerfile needs
+# packages/sdk in its build context):
+#   fly deploy
+# Secrets (CoinGecko key, RPC URLs, ...) come from backend/.env via
+#   fly secrets import < backend/.env   (minus PORT, HOST, DATABASE_PATH, TRUST_PROXY)
+#
+# SQLite is single-writer, so this app runs exactly one machine with one volume.
+# Never scale it past 1. The machine stays up so the watch and settle workers run.
+app = 'sharescan-api'
+primary_region = 'fra'
+
+[build]
+  dockerfile = 'backend/Dockerfile'
+
+[env]
+  NODE_ENV = 'production'
+  HOST = '0.0.0.0'
+  PORT = '8787'
+  DATABASE_PATH = '/data/sharescan.sqlite'
+  TRUST_PROXY = 'true'
+
+[mounts]
+  source = 'sharescan_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    method = 'GET'
+    path = '/health'
+    timeout = '5s'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

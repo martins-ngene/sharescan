@@ -191,6 +191,32 @@ describe('HTTP API', () => {
     expect(list.items[0]!.sparkline).toEqual([0.0004, 0.0005])
   })
 
+  it('fires one route-available alert once Jupiter can route the token', async () => {
+    expect((await call('PUT', `/v1/watchlist/${MINT}`, { notifyOnRoute: true })).status).toBe(200)
+    const routeAlerts = async () =>
+      ((await (await call('GET', '/v1/alerts')).json()) as { items: { type: string; title: string }[] }).items.filter(
+        (a) => a.type === 'route_available',
+      )
+
+    await runWatchCycle(env.ctx)
+    expect(await routeAlerts()).toHaveLength(0)
+
+    env.ctx.jupiter.hasRoute = async () => true
+    await runWatchCycle(env.ctx)
+    const alerts = await routeAlerts()
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.title).toBe('BKAI is tradable now')
+    expect(env.pushed).toContainEqual(
+      expect.objectContaining({ categoryId: 'route_alert', title: 'BKAI is tradable now' }),
+    )
+
+    // The watch is disarmed after it fires.
+    await runWatchCycle(env.ctx)
+    expect(await routeAlerts()).toHaveLength(1)
+    const list = (await (await call('GET', '/v1/watchlist')).json()) as { items: { notifyOnRoute: boolean }[] }
+    expect(list.items[0]!.notifyOnRoute).toBe(false)
+  })
+
   it('validates settings', async () => {
     const res = await call('PUT', '/v1/settings', { quietHours: { start: '25:00', end: '07:00', tz: 'Africa/Lagos' } })
     expect(res.status).toBe(400)
