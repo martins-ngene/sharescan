@@ -126,3 +126,6 @@ logs/
 !.vscode/extensions.json
 *.swp
 Thumbs.db
+
+# Firebase service-account keys (FCM V1 upload to EAS). Never commit.
+*firebase-adminsdk*.json

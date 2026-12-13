@@ -10,7 +10,8 @@
     "slug": "sharescan",
     "android": {
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.martinsngene.sharescan"
+      "package": "com.martinsngene.sharescan",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       [
