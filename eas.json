@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_SHARESCAN_API_URL": "https://sharescan-api.fly.dev",
+        "EXPO_PUBLIC_SOLANA_CLUSTER": "devnet",
+        "EXPO_PUBLIC_SHARESCAN_FLAGS_PROGRAM_ID": "6ZWRPxEsosgpJMrNECEbmWfcR89Tic94zs7qohbLQgDG"
+      }
+    },
+    "development": {
+      "extends": "base",
+      "environment": "development",
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "extends": "base",
+      "environment": "production",
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
