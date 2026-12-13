@@ -27,9 +27,9 @@ Mark an item complete once its result is verified. Add newly discovered work und
 ## Push notifications
 
 - [x] Set the Expo project ID and Android FCM credentials for the target build. Done 2026-12-13: EAS project `@martins_ngene/sharescan` (`f7d06643-ff7c-4397-89f8-0454a747358d`), package `com.martinsngene.sharescan`, Firebase project `sharescan-f5034`, FCM V1 key on EAS, `GOOGLE_SERVICES_JSON` EAS file variable.
-- [ ] Verify device registration and native lock-screen notification delivery.
+- [x] Verify device registration and native lock-screen notification delivery. Checked 2026-12-13 on Martins's phone with the EAS preview APK: the Expo token registered with the Fly backend, Expo receipts were `ok`, and tapping the alert with ShareScan closed opened the Bonk token screen.
 - [ ] Register the push token on first watch or launch when Push alerts defaults to ON (currently only registers when the toggle is flipped) — frontend.
-- [ ] Verify that **Sell now** and **Rescan** route correctly from a notification, including when ShareScan starts cold.
+- [ ] Verify that **Sell now** and **Rescan** route correctly from a notification, including when ShareScan starts cold. (A plain tap from a cold start already opens the token; the two action buttons are still unchecked.)
 
 ## Release
 
