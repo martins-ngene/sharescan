@@ -32,6 +32,6 @@ Mark an item complete once its result is verified. Add newly discovered work und
 
 ## Release
 
-- [ ] Deploy the backend with persistent SQLite storage and verify its public health endpoint.
+- [x] Deploy the backend with persistent SQLite storage and verify its public health endpoint. Deployed 2026-12-13 to https://sharescan-api.fly.dev (Fly.io `sharescan-api`, `fra`, 1 GB volume); health passed and a device token survived a machine restart.
 - [ ] Build and smoke-test a distributable Android APK against that backend, then publish its link.
 - [ ] Record and link the demo and capture screenshots of the share-to-verdict, swap, and alert flows.
