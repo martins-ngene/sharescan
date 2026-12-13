@@ -10,6 +10,23 @@ in the team chat before building on them.
 
 ---
 
+## Integration status
+
+Audit date: **2026-12-13**. [README](README.md#current-status) summarizes verification. Track outstanding work in [todo.md](todo.md).
+
+| Integration                   | Current implementation                                                                                                                                       | Configuration and verification                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App API and device identity   | [Device client](src/features/api/device-client.ts) registers a device token, stores it securely on native platforms, and renews it on authorization failure. | App API URL targets local development. Android scans, Watching and live holdings were exercised.                                                                               |
+| Android share and scanner     | [Intent redirect](src/app/+native-intent.ts), [share route](src/app/shared.tsx), and [scanner](src/app/scan.tsx).                                            | Android text and URI-list MIME types are enabled in the Expo Sharing plugin. Warm live shares and a cold invalid-address share were verified. Gallery QR decoded successfully. |
+| Results, errors and reminders | Shared verdict component, replacement address input, QR shortcut, and saved retry queue.                                                                     | The app retries queued scans while active. Reconnection delivery remains unverified. Progress rows show activity rather than individual backend check results.                 |
+| Wallet, swap and flags        | Mainnet gate for Jupiter signing, confirmation after RPC confirmation, and a wallet-signed flag instruction with a memo.                                     | Local app signs on devnet. Wallet approval was tested with Fake Wallet. Live signed swaps and flags remain unverified.                                                         |
+| Settings and alerts           | Device preferences, server alert thresholds and quiet hours, action routing, and an in-app alert preview.                                                    | The backend worker produced alerts shown in the preview. No Expo project ID or native FCM setup was found locally. Real push delivery is pending.                              |
+| Backend runtime               | Local Hono API, CoinGecko Pro, Solana RPCs, and SQLite.                                                                                                      | Local health passed. Jupiter uses keyless configuration. Backend typecheck and 24 tests passed. Hosted service and public release links are undocumented.                      |
+
+The backend uses `SOLANA_RPC_URL` for mainnet holdings and `FLAGS_RPC_URL` plus `FLAGS_CLUSTER` for program reads. `DATABASE_PATH` selects the SQLite file. Keep `COINGECKO_API_KEY`, optional `JUPITER_API_KEY`, credentials embedded in RPC URLs, and optional `EXPO_ACCESS_TOKEN` on the backend. The optional Expo access token is for enhanced Expo push security. It does not replace the project ID or platform delivery credentials.
+
+---
+
 ## 1. Repo layout and who owns what
 
 | Path                                                    | What                                                                                                         | Owner    |
@@ -98,85 +115,52 @@ sequenceDiagram
     A-->>U: Verdict sheet (Data by CoinGecko)
 ```
 
-## 4. App setup the frontend needs to do once
+## 4. App integration
 
 ### 4.1 Client and device token
 
-```ts
-import * as SecureStore from 'expo-secure-store'
-import { createShareScanClient } from '@sharescan/sdk'
+Use `withDeviceClient` from [the device client](src/features/api/device-client.ts). It registers on demand and handles concurrent registration. The native SecureStore key is `sharescan.device-token`. The main app associates the connected wallet with the registered device through `updateDevice({ wallet })` and clears it on disconnect.
 
-export const api = createShareScanClient({
-  baseUrl: process.env.EXPO_PUBLIC_SHARESCAN_API_URL!,
-  getToken: () => SecureStore.getItemAsync('sharescan.deviceToken'),
-})
+### 4.2 Push notifications
 
-// First launch (or when getItem returns null):
-const { token } = await api.registerDevice({ platform: 'android', expoPushToken, wallet })
-await SecureStore.setItemAsync('sharescan.deviceToken', token)
-```
+[Notification registration and routing](src/features/flow/notifications.tsx) use `expo-notifications`. Set an Expo project ID in app configuration or `EXPO_PUBLIC_EAS_PROJECT_ID`, configure FCM for Android or APNs for an iOS build, and rebuild the native app. Register the device from Settings to request permission and send the Expo push token to the backend.
 
-After a wallet connects, call `api.updateDevice({ wallet: account.address })`
-so alerts can say "You hold 8,120 MWIRE". On disconnect send `wallet: null`.
+- Android channel `watch-alerts` uses high importance.
+- `watch_alert` exposes **Sell now** and **Rescan**. `route_alert` exposes **Rescan**.
+- The payload carries `alertId`, `type`, `mint` and `categoryId`. The app validates the mint before routing. **Sell now** opens the sell flow. **Rescan** requests a fresh verdict.
+- The [lock-screen preview](src/app/alert-preview.tsx) reads stored alerts from the API and can be used independently of push registration.
 
-### 4.2 Push notifications (expo-notifications)
+### 4.3 Android share intent
 
-- Get the token with `Notifications.getExpoPushTokenAsync({ projectId })` and
-  pass it to `registerDevice` or `updateDevice({ expoPushToken })`.
-- Android channel id: **`watch-alerts`** (importance HIGH).
-- Notification categories, registered with `setNotificationCategoryAsync`:
-  - `watch_alert`: actions `sell_now` ("Sell now", opens app) and `rescan` ("Rescan").
-  - `route_alert`: no actions; tapping opens the verdict.
-- Every push carries `data: PushPayload` = `{ alertId, type, mint, categoryId }`.
-  `sell_now` opens the swap sheet with `inputMint = mint`, `outputMint = SOL_MINT`.
-  `rescan` calls `api.getVerdict(mint, true)`.
-- Android push needs FCM credentials in the Expo project (`google-services.json`
-  is gitignored; add it through EAS secrets).
-
-### 4.3 Share intent
-
-The "Share to ShareScan" flow needs an Android `SEND` `text/plain` intent filter
-(for example with the `expo-share-intent` config plugin) and ideally a
-translucent activity so the verdict opens over the source app. Pass the shared
-text straight to the backend:
-
-```ts
-const { verdict } = await api.scan({ text: sharedText })
-```
-
-The backend extracts the address and the poster (`x.com/<handle>` or
-`t.me/<channel>` links in the shared text). If you know the source app but the
-text has no link, pass `source` yourself, for example
-`{ kind: 'telegram', label: 'SOL Degens' }`. Use `parseSharedText(text)` from the
-SDK for instant local validation before the network call.
+The `expo-sharing` plugin registers Android `ACTION_SEND` for `text/plain` and `text/uri-list`. Expo Router maps the incoming link to [the share route](src/app/shared.tsx), which consumes the native payload, validates it locally with the SDK, and sends `scan({ text })`. The backend extracts the token and the source handle when the supplied text contains a supported X or Telegram link. The app reconstructs a preview from the incoming text. Android sharing was verified in a running dev build and from a stopped embedded APK. iOS incoming sharing is outside the current configured target.
 
 ---
 
 ## 5. Screen to endpoint map
 
-| Design screen                                | Calls                                                                                                                                                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Onboarding, Connect wallet, Wallet connected | MWA `connect()` from the template, then `updateDevice({ wallet })`, then `getHoldings(address)` for "Holdings loaded" and "Seeker Genesis Token found" (`seekerGenesisHolder`)                 |
-| Home: stats tiles                            | `getHomeSummary()` → `scansThisWeek`, `highRiskSkipped`, `watching`                                                                                                                            |
-| Home: Recent scans                           | `listScans()`                                                                                                                                                                                  |
-| Scan QR / paste / search                     | `parseSharedText()` locally, then `scan({ address, source: { kind: 'qr' \| 'manual', label } })`                                                                                               |
-| Scanning token (progress list)               | Single `scan()` call; animate the rows client-side while it runs (usually 1 to 2 s)                                                                                                            |
-| Verdict sheet (LOW / MEDIUM / HIGH)          | `scan()` result `verdict`: gauge `score`, pill `level`, `headline`, expandable `findings[]` (`severity` picks icon and colour), metric tiles from `verdict.market`                             |
-| "No Solana address found"                    | `scan()` throws `ShareScanApiError` with `code: 'NO_SOLANA_ADDRESS'`, `details.reason: 'evm_address'`, `details.received: '0x71C7…976F'`                                                       |
-| "Couldn't check this token"                  | `ShareScanApiError` with `status: 0` or `code: 'UPSTREAM_UNAVAILABLE'`. "Remind me when it's ready" is client-side: keep the address and retry when back online                                |
-| Token details                                | `getToken(mint)` and `getChart(mint, '1h' \| '6h' \| '1d' \| '1w')`; the verdict pill uses `token.verdict` (null if never scanned, then call `getVerdict`)                                     |
-| Watch button (eye)                           | `watch(mint, { source })` / `unwatch(mint)`; `TokenDetail.watching` tells you the state                                                                                                        |
-| Watching tab                                 | `getWatchlist()` → rows with `sparkline`, `triggered` chips, `holding`; banner from `listAlerts(1)`; "Live every 60s" from `pollIntervalSeconds`                                               |
-| Push alert lock screen                       | Sent by the backend; see 4.2                                                                                                                                                                   |
-| Swap sheet, slide to swap                    | `getSwapQuote` → `buildSwapTransaction` → MWA sign and send → `confirmSwap`; see section 7                                                                                                     |
-| No swap route yet                            | `getSwapQuote` throws `code: 'NO_ROUTE'`. "Watch token" = `watch(mint, { notifyOnRoute: true })`; "Try 0.1 SOL" = quote again with `toBaseUnits('0.1', 9)`                                     |
-| Swap confirmed                               | Your own state plus `confirmSwap`; "Watch SOLX now?" = `watch(mint)`                                                                                                                           |
-| Shillers tab                                 | `searchShillers(query)`                                                                                                                                                                        |
-| Shiller Score profile                        | `getShiller(handle)` → ring `score` (null = not enough data, show "–"), `scoreLabel` chip, `summary`, tiles, `shares[]` (`pending` rows show "pending"), `onchainFlags` / `seekerGenesisFlags` |
-| Flag sheet                                   | Program transaction, see section 8. Count shown afterwards from `getFlags(mint)`                                                                                                               |
-| Wallet tab                                   | `getHoldings(address)` → `solBalance`, `totalValueUsd`, `holdings[].risk`, `highRiskCount`, `seekerGenesisHolder`                                                                              |
-| Settings: Watch alerts                       | `getSettings()` / `updateSettings({ pushEnabled, liquidityDropPct, largeSellUsd, quietHours })`                                                                                                |
-| Settings: Swaps, Feel                        | **Device-only** (AsyncStorage): default amount (0.5 SOL), slippage (0.5% = 50 bps), 3-second lock on HIGH, haptics, animations. The backend does not store these                               |
+| Design screen                                | Calls                                                                                                                                                                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Onboarding, Connect wallet, Wallet connected | MWA `connect()` from the template, then `getHoldings(address)`; the main app synchronizes the device wallet with `updateDevice({ wallet })` for "Holdings loaded" and "Seeker Genesis Token found" (`seekerGenesisHolder`) |
+| Home: stats tiles                            | `getHomeSummary()` → `scansThisWeek`, `highRiskSkipped`, `watching`                                                                                                                                                        |
+| Home: Recent scans                           | `listScans()`                                                                                                                                                                                                              |
+| Scan QR / paste / search                     | `parseSharedText()` locally, then `scan({ address, source: { kind: 'qr' \| 'manual', label } })`                                                                                                                           |
+| Scanning token (progress list)               | Single `scan()` call; animate the rows client-side while it runs (usually 1 to 2 s)                                                                                                                                        |
+| Verdict sheet (LOW / MEDIUM / HIGH)          | `scan()` result `verdict`: gauge `score`, pill `level`, `headline`, expandable `findings[]` (`severity` picks icon and colour), metric tiles from `verdict.market`                                                         |
+| "No Solana address found"                    | `scan()` throws `ShareScanApiError` with `code: 'NO_SOLANA_ADDRESS'`, `details.reason: 'evm_address'`, `details.received: '0x71C7…976F'`                                                                                   |
+| "Couldn't check this token"                  | `ShareScanApiError` with `status: 0` or `code: 'UPSTREAM_UNAVAILABLE'`. "Remind me when it's ready" is client-side: save the address and retry while the app is active                                                     |
+| Token details                                | `getToken(mint)` and `getChart(mint, '1h' \| '6h' \| '1d' \| '1w')`; the verdict pill uses `token.verdict` (null if never scanned, then call `getVerdict`)                                                                 |
+| Watch button (eye)                           | `watch(mint, { source })` / `unwatch(mint)`; `TokenDetail.watching` tells you the state                                                                                                                                    |
+| Watching tab                                 | `getWatchlist()` → rows with `sparkline`, `triggered` chips, `holding`; banner from `listAlerts(1)`; "Live every 60s" from `pollIntervalSeconds`                                                                           |
+| Push alert lock screen                       | Sent by the backend; see 4.2                                                                                                                                                                                               |
+| Swap sheet, slide to swap                    | `getSwapQuote` → `buildSwapTransaction` → MWA sign and send → `confirmSwap`; see section 7                                                                                                                                 |
+| No swap route yet                            | `getSwapQuote` throws `code: 'NO_ROUTE'`. "Watch token" = `watch(mint, { notifyOnRoute: true })`; "Try 0.1 SOL" = quote again with `toBaseUnits('0.1', 9)`                                                                 |
+| Swap confirmed                               | Your own state plus `confirmSwap`; "Watch SOLX now?" = `watch(mint)`                                                                                                                                                       |
+| Shillers tab                                 | `searchShillers(query)`                                                                                                                                                                                                    |
+| Shiller Score profile                        | `getShiller(handle)` → ring `score` (null = not enough data, show "–"), `scoreLabel` chip, `summary`, tiles, `shares[]` (`pending` rows show "pending"), `onchainFlags` / `seekerGenesisFlags`                             |
+| Flag sheet                                   | Program transaction, see section 8. Count shown afterwards from `getFlags(mint)`                                                                                                                                           |
+| Wallet tab                                   | `getHoldings(address)` → `solBalance`, `totalValueUsd`, `holdings[].risk`, `highRiskCount`, `seekerGenesisHolder`                                                                                                          |
+| Settings: Watch alerts                       | `getSettings()` / `updateSettings({ pushEnabled, liquidityDropPct, largeSellUsd, quietHours })`                                                                                                                            |
+| Settings: Swaps, Feel                        | **Device-only** (AsyncStorage): default amount (0.5 SOL), slippage (0.5% = 50 bps), 3-second lock on HIGH, haptics, animations. The backend does not store these                                                           |
 
 ---
 
@@ -299,7 +283,7 @@ const { context } = await client.rpc.getLatestBlockhash().send()
 const [signatureBytes] = await signAndSendTransaction([decodeSwapTransaction(transaction)], context.slot)
 const signature = getBase58Decoder().decode(signatureBytes!)
 
-// 4. Wait for confirmation ("Sending to Solana" → "Confirmed"), as in
+// 4. Wait for on-chain confirmation before recording the swap, as in
 //    src/features/counter/data-access/use-counter-program.ts, then:
 await api.confirmSwap({ quoteId: quote.quoteId, signature })
 ```
@@ -433,9 +417,10 @@ sequenceDiagram
    50% "did not dump 50%+", 30% win rate, 20% median 24h move, minus up to 15
    points for on-chain flags naming the handle. Labels: under 30 SERIAL DUMPER,
    under 50 RISKY, under 70 MIXED, else RELIABLE.
-5. **ASSUMPTION: Jupiter Metis v1** (`/swap/v1/quote` and `/swap`) still serves
-   and was checked live while scaffolding. Jupiter announced a unified v2; the
-   swap service is isolated in `backend/src/services/jupiter.ts` for that move.
+5. **Jupiter compatibility:** the backend adapter in `backend/src/services/jupiter.ts`
+   uses the Swap v1 contract relative to its configured base URL. The health check
+   identifies the selected key mode. A live quote, transaction build, and signed
+   mainnet swap still need verification against the target configuration.
 6. **ASSUMPTION: Single backend instance with SQLite** on a volume. Scaling out
    means Postgres and running workers in one instance.
 7. **Design change:** flag fee copy (see 8.1).

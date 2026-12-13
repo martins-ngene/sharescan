@@ -20,7 +20,26 @@
           "skipOnboarding": true
         }
       ],
-      "expo-router"
+      "expo-router",
+      "expo-secure-store",
+      "expo-image",
+      "expo-notifications",
+      ["expo-sharing", { "android": { "enabled": true, "singleShareMimeTypes": ["text/plain", "text/uri-list"] } }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow ShareScan to scan Solana QR codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow ShareScan to read a QR code from a photo.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing"
     ]
   }
 }

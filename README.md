@@ -2,7 +2,7 @@
 
 **Check before you ape.** See a Solana contract address on X or Telegram,
 long-press the post, share it to ShareScan, and get a plain-language risk
-verdict on top of the app you're in. Then swap through your wallet, watch the
+verdict alongside a preview of the shared text. Then swap through your wallet, watch the
 token for liquidity pulls and big sells, or walk away and flag the account that
 shilled it, on Solana.
 
@@ -11,6 +11,23 @@ All code in this repository was written during the hackathon, from 9 December 20
 
 > Frontend engineers: start with [HANDSHAKE.md](HANDSHAKE.md). It maps every
 > design screen to an endpoint, shows the wallet flows and lists open assumptions.
+
+## Current status
+
+Audit date: **2026-12-13**. The current app targets Android. See the [frontend integration status](HANDSHAKE.md#integration-status) for route and configuration details. Track remaining work in [todo.md](todo.md).
+
+| Area                              | Implemented and verified                                                                                                                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Onboarding and wallet connection  | Splash, walkthrough and optional wallet connection. Android Fake Wallet approval and entry into Home were exercised.                                                                                                  |
+| Scan and Android sharing          | Manual entry, camera UI, gallery QR decoding and Android text/URL shares. Live High and Low verdicts rendered from warm shares. An Ethereum share showed the correct error from a cold start in a local embedded APK. |
+| Home, token details and watchlist | Live scan history, token details, chart ranges, verdicts, watch/unwatch, watch alerts and settings UI. A live scan appeared in Recent scans and adding it to Watching was verified.                                   |
+| Shiller Score and holdings        | Search, profile, shared-token outcomes and holdings screens. Live test-wallet holdings returned HTTP 200. Populated Shiller layouts were checked with temporary display data.                                         |
+| Swaps                             | Jupiter quote and no-route UI, wallet approval, high-risk guard and confirmed receipt UI.                                                                                                                             |
+| Community flags                   | Flag form, memo preview and wallet signing code. App and backend flags configuration use devnet.                                                                                                                      |
+| Watch notifications               | Backend alert worker, in-app lock-screen preview, Expo registration, and notification actions. The preview displayed real watchlist alerts.                                                                           |
+| Build and deployment              | Local debug and embedded Android APKs built. App typecheck and lint passed. Backend typecheck and all 24 tests passed.                                                                                                |
+
+Local configuration uses `.env` for the app API URL and signing cluster, and `backend/.env` for provider credentials. The local API health check reported **CoinGecko Pro**, **keyless Jupiter**, and **devnet flags**. Keyless mode confirms configuration selection. It does not verify that a Jupiter quote or swap succeeds. The Expo project ID was unset in this workspace, and no EAS or Android FCM config file was found here.
 
 ## Repository
 
@@ -83,9 +100,11 @@ Requirements: Node 22.13+, Android Studio or a Seeker, and for program work Rust
 
 ```bash
 npm install
-cp .env.example .env                 # app config, no secrets
-cp backend/.env.example backend/.env # CoinGecko key and other secrets go here only
+test -f .env || cp .env.example .env
+test -f backend/.env || cp backend/.env.example backend/.env
 ```
+
+Set `COINGECKO_API_KEY` and the matching `COINGECKO_API_PLAN` in `backend/.env`. On the Android emulator, set `EXPO_PUBLIC_SHARESCAN_API_URL=http://10.0.2.2:8787`. Set the host LAN address for a physical device on the same network. Keep provider keys out of `EXPO_PUBLIC_*` settings.
 
 Run the backend:
 
@@ -98,6 +117,8 @@ Run the app on an emulator or device:
 ```bash
 npm run android
 ```
+
+After changing an Expo config plugin or native dependency, regenerate and rebuild the Android app. Use an embedded build to test sharing into a stopped app without Metro.
 
 Install the [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases)
 on the emulator to test connect and sign.
@@ -168,7 +189,7 @@ The app shows "Data by CoinGecko" wherever this data appears.
 - **Seeker Genesis Token**: flags from SGT holders carry a verified badge and
   weigh more in the verdict and the Shiller Score.
 - **Phone-only flows**: Android share sheet as the entry point, camera QR scan,
-  and push alerts with "Sell now" and "Rescan" actions.
+  and push notification actions for "Sell now" and "Rescan" when push is configured.
 
 ## Screenshots
 
@@ -176,7 +197,7 @@ _To add: two to four screenshots or GIFs of the share-to-verdict, swap and alert
 
 ## APK and demo
 
-_To add: link to the GitHub release APK and the demo video._
+Local build outputs are under `android/app/build/outputs/apk/`. Public APK and demo links are pending.
 
 ## License
 
