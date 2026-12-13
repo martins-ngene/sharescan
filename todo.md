@@ -26,7 +26,7 @@ Mark an item complete once its result is verified. Add newly discovered work und
 
 ## Push notifications
 
-- [ ] Set the Expo project ID and Android FCM credentials for the target build.
+- [x] Set the Expo project ID and Android FCM credentials for the target build. Done 2026-12-13: EAS project `@martins_ngene/sharescan` (`f7d06643-ff7c-4397-89f8-0454a747358d`), package `com.martinsngene.sharescan`, Firebase project `sharescan-f5034`, FCM V1 key on EAS, `GOOGLE_SERVICES_JSON` EAS file variable.
 - [ ] Verify device registration and native lock-screen notification delivery.
 - [ ] Verify that **Sell now** and **Rescan** route correctly from a notification, including when ShareScan starts cold.
 
