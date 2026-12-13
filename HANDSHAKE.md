@@ -21,7 +21,7 @@ Audit date: **2026-12-13**. [README](README.md#current-status) summarizes verifi
 | Results, errors and reminders | Shared verdict component, replacement address input, QR shortcut, and saved retry queue.                                                                     | The app retries queued scans while active. Reconnection delivery remains unverified. Progress rows show activity rather than individual backend check results.                 |
 | Wallet, swap and flags        | Mainnet gate for Jupiter signing, confirmation after RPC confirmation, and a wallet-signed flag instruction with a memo.                                     | Local app signs on devnet. Wallet approval was tested with Fake Wallet. Live signed swaps and flags remain unverified.                                                         |
 | Settings and alerts           | Device preferences, server alert thresholds and quiet hours, action routing, and an in-app alert preview.                                                    | The backend worker produced alerts shown in the preview. No Expo project ID or native FCM setup was found locally. Real push delivery is pending.                              |
-| Backend runtime               | Local Hono API, CoinGecko Pro, Solana RPCs, and SQLite.                                                                                                      | Local health passed. Jupiter uses keyless configuration. Backend typecheck and 24 tests passed. Hosted service and public release links are undocumented.                      |
+| Backend runtime               | Local Hono API, CoinGecko Pro, Solana RPCs, and SQLite.                                                                                                      | Local health passed. Jupiter uses keyless configuration. Backend typecheck and 24 tests passed. Hosted at https://sharescan-api.fly.dev (Fly.io, persistent volume); public health and a DB restart check passed on 2026-12-13. Public release links are undocumented.                      |
 
 The backend uses `SOLANA_RPC_URL` for mainnet holdings and `FLAGS_RPC_URL` plus `FLAGS_CLUSTER` for program reads. `DATABASE_PATH` selects the SQLite file. Keep `COINGECKO_API_KEY`, optional `JUPITER_API_KEY`, credentials embedded in RPC URLs, and optional `EXPO_ACCESS_TOKEN` on the backend. The optional Expo access token is for enhanced Expo push security. It does not replace the project ID or platform delivery credentials.
 
@@ -166,7 +166,7 @@ The `expo-sharing` plugin registers Android `ACTION_SEND` for `text/plain` and `
 
 ## 6. HTTP API reference
 
-Base URL: `EXPO_PUBLIC_SHARESCAN_API_URL`. All bodies are JSON. Auth is
+Base URL: `EXPO_PUBLIC_SHARESCAN_API_URL`. The deployed API is `https://sharescan-api.fly.dev` (Fly.io, see the README's Backend deploy section). All bodies are JSON. Auth is
 `Authorization: Bearer <device token>`. Types are in `packages/sdk/src/types.ts`.
 
 | Method and path                           | Auth     | Request                     | Response                               |

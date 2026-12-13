@@ -104,7 +104,7 @@ test -f .env || cp .env.example .env
 test -f backend/.env || cp backend/.env.example backend/.env
 ```
 
-Set `COINGECKO_API_KEY` and the matching `COINGECKO_API_PLAN` in `backend/.env`. On the Android emulator, set `EXPO_PUBLIC_SHARESCAN_API_URL=http://10.0.2.2:8787`. Set the host LAN address for a physical device on the same network. Keep provider keys out of `EXPO_PUBLIC_*` settings.
+Set `COINGECKO_API_KEY` and the matching `COINGECKO_API_PLAN` in `backend/.env`. On the Android emulator, set `EXPO_PUBLIC_SHARESCAN_API_URL=http://10.0.2.2:8787`. Set the host LAN address for a physical device on the same network, or `https://sharescan-api.fly.dev` to use the deployed API. Keep provider keys out of `EXPO_PUBLIC_*` settings.
 
 Run the backend:
 
@@ -148,8 +148,25 @@ It is gitignored. Back it up somewhere safe: losing it means a new program id.
 ### Backend deploy
 
 The backend is a long-running Node process (it polls watched tokens every 60
-seconds), so host it where a process can stay up with a small disk: Railway,
-Fly.io or Render, with a volume mounted at `/data`.
+seconds), so host it where a process can stay up with a small disk.
+
+**Live:** <https://sharescan-api.fly.dev> ([health](https://sharescan-api.fly.dev/health)).
+Fly.io app `sharescan-api` in `fra` (Frankfurt): one `shared-cpu-1x` 256 MB machine kept
+running, with the 1 GB volume `sharescan_data` mounted at `/data` for SQLite.
+[`fly.toml`](fly.toml) sits at the repo root because the Dockerfile needs
+`packages/sdk` in its build context.
+
+```bash
+# from the repo root, logged in with `fly auth login`
+grep -vE '^(PORT|HOST|DATABASE_PATH|TRUST_PROXY)=' backend/.env | fly secrets import   # first time, or when keys change
+fly deploy
+curl https://sharescan-api.fly.dev/health
+```
+
+Keep it at exactly one machine: SQLite has a single writer, and the volume
+belongs to one machine. Do not `fly scale count` above 1.
+
+To run the same image elsewhere (a VM, Railway, Render), use Docker Compose:
 
 ```bash
 docker compose up -d --build   # reads backend/.env, stores data in a named volume
