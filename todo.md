@@ -11,15 +11,17 @@ Mark an item complete once its result is verified. Add newly discovered work und
 
 ## Token data and watchlist
 
-- [ ] Verify each chart range against live data (1H, 6H, 1D, 1W).
-- [ ] Verify the liquidity-drop, large-sell, and route-available alert triggers.
+- [x] Verify each chart range against live data (1H, 6H, 1D, 1W). Checked 2026-12-13 on BONK: 60/72/96/168 points spanning ~1h/6h/24h/167h, latest close matched CoinGecko's price.
+- [x] Verify the liquidity-drop, large-sell, and route-available alert triggers. Checked 2026-12-13 with a forced watch cycle on BONK against live CoinGecko and Jupiter data (liquidity baseline seeded at 2x to force the drop), plus vitest coverage for all three.
+- [ ] Observe an unforced liquidity-drop alert from the deployed watch worker.
 - [ ] Verify that a real share settles after 24 hours and updates its Shiller Score profile.
 
 ## Swaps and flags
 
-- [ ] Verify a live Jupiter quote and unsigned transaction build on the target configuration.
+- [x] Verify a live Jupiter quote and unsigned transaction build on the target configuration. Checked 2026-12-13 with keyless Jupiter (lite-api): SOL to USDC quote and a 776-byte unsigned v0 transaction.
+- [ ] Re-check the quote and transaction build if the release sets `JUPITER_API_KEY` (api.jup.ag).
 - [ ] Complete an authorized mainnet swap with a funded wallet and verify the receipt.
-- [ ] Submit a devnet flag and verify its on-chain readback.
+- [x] Submit a devnet flag and verify its on-chain readback. Checked 2026-12-13 with `anchor/scripts/devnet-flag-smoke.ts`: flag `3gZbnYq8MAThVNXJY9gtp5yPAEgAiBgz4xeRcmVca7h1` read back on-chain and via `GET /v1/tokens/:mint/flags`.
 - [ ] If the release uses mainnet flags, deploy the program and verify app and backend cluster alignment.
 
 ## Push notifications
