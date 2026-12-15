@@ -9,17 +9,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  BackHandler,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Vibration,
-  View,
-} from 'react-native'
+import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { withDeviceClient } from '../api/device-client'
 import { Onboarding } from '../onboarding/onboarding'
@@ -27,7 +17,8 @@ import { scanToken } from '../scan/scan-token'
 import { VerdictContent } from '../scan/verdict-content'
 import { formatError } from '../../utils/format-error'
 import { Home } from './home'
-import { getPreference } from './preferences'
+import { haptic } from '../motion/haptics'
+import { Radar } from '../motion/widgets'
 import { Sheet } from './sheet'
 import { Shillers } from './shillers'
 import { colors, Copy, Icon } from './ui'
@@ -122,7 +113,6 @@ export function Main() {
   const queryClient = useQueryClient()
   const { account, connect, disconnect } = useMobileWallet()
   const walletAddress = account?.address.toString()
-  const haptics = useQuery({ queryKey: ['preference', 'haptics'], queryFn: () => getPreference('haptics') })
   const alerts = useQuery({
     queryKey: ['alerts'],
     queryFn: () => withDeviceClient((api) => api.listAlerts(1)),
@@ -165,6 +155,7 @@ export function Main() {
   }
 
   async function refresh() {
+    haptic('soft')
     setRefreshing(true)
     try {
       await queryClient.refetchQueries({ type: 'active' })
@@ -186,12 +177,13 @@ export function Main() {
           { paddingTop: Math.max(insets.top, tab === 'home' || (tab === 'shillers' && handle) ? 23 : 33) },
         ]}
         refreshControl={
+          // The radar sweep below replaces the stock spinner, so the spinner is see-through.
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={colors.green}
-            colors={[colors.green]}
-            progressBackgroundColor={colors.card}
+            tintColor="transparent"
+            colors={['transparent']}
+            progressBackgroundColor="transparent"
           />
         }
         keyboardShouldPersistTaps="handled"
@@ -241,6 +233,11 @@ export function Main() {
           />
         )}
       </ScrollView>
+      {refreshing && (
+        <View pointerEvents="none" style={[styles.radar, { top: Math.max(insets.top, 12) }]}>
+          <Radar />
+        </View>
+      )}
       <View style={[styles.tabBar, { paddingBottom: Math.max(12, insets.bottom) }]}>
         {tabs.map(({ key, label, icon, active }) => {
           const selected = key === tab
@@ -252,7 +249,7 @@ export function Main() {
               accessibilityLabel={label}
               onPress={() => {
                 if (key === 'shillers' && tab === key) setHandle(null)
-                if (key !== tab && Platform.OS === 'android' && haptics.data !== 'false') Vibration.vibrate(8)
+                if (key !== tab) haptic('selection')
                 setTab(key)
               }}
               style={styles.tab}
@@ -309,4 +306,5 @@ const styles = StyleSheet.create({
   tabIcon: { width: 56, height: 30, alignItems: 'center', justifyContent: 'center' },
   iconOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center' },
   alertDot: { position: 'absolute', top: 1, right: 12 },
+  radar: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 })
