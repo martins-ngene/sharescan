@@ -2,7 +2,7 @@ import { getSharedPayloads, clearSharedPayloads } from 'expo-sharing'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { parseSharedText, shortAddress, type Verdict } from '@sharescan/sdk'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, Platform, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { withDeviceClient } from '../features/api/device-client'
@@ -28,6 +28,9 @@ function ShareDelivery({ native }: { native: boolean }) {
   const [signing, setSigning] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
   const [readError, setReadError] = useState<Error>()
+  // The scan rows resolve one by one before the verdict replaces them.
+  const [revealed, setRevealed] = useState(false)
+  const reveal = useCallback(() => setRevealed(true), [])
   const started = useRef(false)
   const { mutate, error, isPending } = useMutation({
     mutationFn: (value: string) => {
@@ -113,10 +116,11 @@ function ShareDelivery({ native }: { native: boolean }) {
         onClose={close}
         closeDisabled={signing}
         hideClose={
-          (!!failure && !isPending && !verdict) || (!!verdict && panel === 'verdict' && !signing && !confirmed)
+          (!!failure && !isPending && !verdict) ||
+          (!!verdict && revealed && panel === 'verdict' && !signing && !confirmed)
         }
       >
-        {verdict ? (
+        {verdict && revealed ? (
           panel === 'flag' ? (
             <FlagAction token={verdict.token} sourceHandle={source?.handle} onSigning={setSigning} />
           ) : panel === 'swap' ? (
@@ -156,7 +160,7 @@ function ShareDelivery({ native }: { native: boolean }) {
             onClose={close}
           />
         ) : (
-          <SharedProgress subtitle={subtitle} />
+          <SharedProgress subtitle={subtitle} result={verdict} onDone={reveal} />
         )}
       </Sheet>
     </View>
