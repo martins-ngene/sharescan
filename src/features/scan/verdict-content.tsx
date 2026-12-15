@@ -62,7 +62,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 /** High-risk acknowledgement: locked while the ring drains for three seconds. */
-function RiskAck({ onPress }: { onPress: () => void }) {
+export function RiskAck({ onPress, label = 'I understand the risks' }: { onPress: () => void; label?: string }) {
   const lock = useQuery({ queryKey: ['preference', 'riskLock'], queryFn: () => getPreference('riskLock') })
   const locking = lock.data !== 'false'
   const [unlocked, setUnlocked] = useState(false)
@@ -86,7 +86,7 @@ function RiskAck({ onPress }: { onPress: () => void }) {
     >
       {lock.isPending ? <DrainRing duration={0} /> : <DrainRing duration={locking ? motion.riskLock : 0} />}
       <Copy strong color={colors.pink} style={{ opacity: ready ? 1 : 0.6 }}>
-        I understand the risks
+        {label}
       </Copy>
     </Pressable>
   )
