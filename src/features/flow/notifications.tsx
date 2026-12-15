@@ -84,23 +84,15 @@ export function NotificationRoutes() {
     void import('expo-notifications')
       .then(async (notifications) => {
         if (disposed) return
-        const actions = [
-          { identifier: 'sell_now', buttonTitle: 'Sell now', options: { opensAppToForeground: true } },
-          { identifier: 'rescan', buttonTitle: 'Rescan', options: { opensAppToForeground: true } },
-        ]
         const handle = (response: import('expo-notifications').NotificationResponse) => {
           if (disposed) return
           const mint = response.notification.request.content.data?.mint
           if (typeof mint !== 'string' || !isSolanaAddress(mint)) return
-          router.push({ pathname: '/token', params: { mint, action: response.actionIdentifier } })
+          router.push({ pathname: '/token', params: { mint } })
           void notifications.clearLastNotificationResponseAsync().catch(() => {})
         }
         const subscription = notifications.addNotificationResponseReceivedListener(handle)
         unsubscribe = () => subscription.remove()
-        await Promise.all([
-          notifications.setNotificationCategoryAsync('watch_alert', actions),
-          notifications.setNotificationCategoryAsync('route_alert', actions.slice(1)),
-        ])
         const last = await notifications.getLastNotificationResponseAsync()
         if (last) handle(last)
       })
