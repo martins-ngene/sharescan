@@ -71,10 +71,7 @@ export function FlightLayer() {
       layers.splice(layers.indexOf(listener), 1)
     }
   }, [])
-  const done = useCallback(
-    (id: number) => setFlights((current) => current.filter((flight) => flight.id !== id)),
-    [],
-  )
+  const done = useCallback((id: number) => setFlights((current) => current.filter((flight) => flight.id !== id)), [])
   if (!flights.length) return null
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>

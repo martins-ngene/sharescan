@@ -12,7 +12,8 @@ export function cachedPreference(key: PreferenceKey) {
 
 export async function getPreference(key: PreferenceKey) {
   const name = `sharescan.${key}`
-  const value = Platform.OS === 'web' ? (globalThis.localStorage?.getItem(name) ?? null) : await SecureStore.getItemAsync(name)
+  const value =
+    Platform.OS === 'web' ? (globalThis.localStorage?.getItem(name) ?? null) : await SecureStore.getItemAsync(name)
   cache[key] = value
   return value
 }
