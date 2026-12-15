@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
-import { getPreference } from './preferences'
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import type { ReactNode } from 'react'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import { useEffect, type ReactNode } from 'react'
+import { FlightLayer } from '../motion/flight'
+import { motion, useMotion } from '../motion/motion'
 import { colors, Copy } from './ui'
 
 export function Sheet({
@@ -17,18 +18,29 @@ export function Sheet({
   children: ReactNode
 }) {
   const insets = useSafeAreaInsets()
-  const animations = useQuery({ queryKey: ['preference', 'animations'], queryFn: () => getPreference('animations') })
+  const { height } = useWindowDimensions()
+  const animate = useMotion()
+  // Springs up over a 55% dim (damping 18, stiffness 180), so the source app stays visible.
+  const offset = useSharedValue(animate ? height : 0)
+  const dim = useSharedValue(animate ? 0 : 1)
+  useEffect(() => {
+    offset.value = animate ? withSpring(0, motion.sheetSpring) : 0
+    dim.value = animate ? withTiming(1, { duration: 200 }) : 1
+  }, [animate, offset, dim])
+  const backdrop = useAnimatedStyle(() => ({ opacity: dim.value }))
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }))
   return (
     <Modal
       visible
       transparent
-      animationType={animations.data === 'false' ? 'none' : 'slide'}
+      animationType="none"
       onRequestClose={() => {
         if (!closeDisabled) onClose()
       }}
     >
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+      <View style={styles.container}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />
+        <Animated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }, sheet]}>
           <View style={styles.handle} />
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             {children}
@@ -38,14 +50,16 @@ export function Sheet({
               </Pressable>
             )}
           </ScrollView>
-        </View>
+        </Animated.View>
+        <FlightLayer />
       </View>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#000a', justifyContent: 'flex-end' },
+  container: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { backgroundColor: '#0000008c' },
   sheet: {
     maxHeight: '88%',
     paddingTop: 12,

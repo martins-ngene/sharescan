@@ -12,6 +12,7 @@ import { FlagAction, SellAction } from '../features/main/wallet-actions'
 import { ScanError } from '../features/scan/scan-error'
 import { SharedProgress } from '../features/scan/shared-progress'
 import { VerdictContent } from '../features/scan/verdict-content'
+import { haptic } from '../features/motion/haptics'
 
 export default function Shared() {
   const { delivery } = useLocalSearchParams<{ delivery?: string }>()
@@ -59,6 +60,7 @@ function ShareDelivery({ native }: { native: boolean }) {
               .trim()
           : ''
         if (native) clearSharedPayloads()
+        haptic('light')
         if (!value) {
           setReadError(new Error('No Solana address found.'))
           return

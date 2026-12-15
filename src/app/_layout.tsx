@@ -1,6 +1,7 @@
 import '../global.css'
 import { ScanReminders } from '../features/scan/scan-reminders'
 import { NotificationRoutes } from '../features/flow/notifications'
+import { FlightLayer } from '../features/motion/flight'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Slot } from 'expo-router'
@@ -34,6 +35,7 @@ export default function Layout() {
             <Slot />
             <NotificationRoutes />
             <ScanReminders />
+            <FlightLayer />
           </MobileWalletProvider>
         )}
       />
