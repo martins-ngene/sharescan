@@ -9,6 +9,23 @@ shilled it, on Solana.
 Built for the Solana Mobile track of the Long Tail hackathon (Seeker, Android).
 All code in this repository was written during the hackathon, from 9 December 2026.
 
+## Try it in two minutes
+
+1. On an Android phone, download and install
+   [ShareScan-v1.0.0.apk](https://github.com/martins-ngene/sharescan/releases/download/v1.0.0/ShareScan-v1.0.0.apk)
+   (allow installs from your browser when asked). It talks to the deployed
+   backend, so there is nothing to run.
+2. Skip the wallet step if you like. Scanning works without a wallet.
+3. Copy a post that contains a Solana token address, such as
+   `CA: EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`, and share it to ShareScan
+   from X, Telegram or any app. Or tap Scan, choose Paste, and check it.
+4. Read the verdict, open the flags, and watch the token. More tested addresses,
+   from low to high risk, are under [Test addresses](#test-addresses).
+5. To swap or flag, connect a wallet that supports Mobile Wallet Adapter. Flags
+   are written to the `sharescan_flags` program on devnet.
+
+Watch the [three-minute demo](https://youtu.be/UZTDw-nt8cU) to see the whole flow.
+
 > Frontend engineers: start with [HANDSHAKE.md](HANDSHAKE.md). It maps every
 > design screen to an endpoint, shows the wallet flows and lists open assumptions.
 
@@ -252,7 +269,11 @@ are live, so the score can differ from this table.
 
 ## Screenshots
 
-_To add: two to four screenshots or GIFs of the share-to-verdict, swap and alert flows._
+Stills from the [demo video](https://youtu.be/UZTDw-nt8cU), recorded on an Android phone against the live backend.
+
+| From a post to a verdict                                                        | A low-risk verdict                                                     | A high-risk verdict                                                                                       |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ![How ShareScan works: share, scan, verdict](docs/screenshots/how-it-works.jpg) | ![Bonk comes back low risk, 26](docs/screenshots/low-risk-verdict.jpg) | ![Pump Is Life comes back high risk, 70, with two critical flags](docs/screenshots/high-risk-verdict.jpg) |
 
 ## APK and demo
 
