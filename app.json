@@ -6,12 +6,17 @@
     "web": {
       "output": "static"
     },
-    "name": "sharescan",
+    "name": "ShareScan",
+    "icon": "./assets/images/icon.png",
     "slug": "sharescan",
     "android": {
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.martinsngene.sharescan",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#0E0E14"
+      }
     },
     "plugins": [
       [
