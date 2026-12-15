@@ -206,7 +206,49 @@ The app shows "Data by CoinGecko" wherever this data appears.
 - **Seeker Genesis Token**: flags from SGT holders carry a verified badge and
   weigh more in the verdict and the Shiller Score.
 - **Phone-only flows**: Android share sheet as the entry point, camera QR scan,
-  and push notification actions for "Sell now" and "Rescan" when push is configured.
+  and watch alerts as push notifications that open the token when tapped.
+
+## What you can scan
+
+ShareScan checks **Solana token mint addresses**. You can give it one in four ways:
+
+| Input                                                                        | Example                                                                       |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A raw mint address, pasted on Home                                           | `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`                                 |
+| A post or message that contains one, shared from X, Telegram or any app      | `CA: EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm wif is going to the moon`   |
+| A token page link from DEX Screener, pump.fun, Solscan or Birdeye            | `https://dexscreener.com/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm` |
+| A QR code, from the camera or a photo, holding an address or a `solana:` URI | `solana:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`                          |
+
+When the shared text also has an X or Telegram post link, ShareScan records who
+shilled the token, and that handle gets a Shiller Score once the 24-hour outcome
+settles. For example:
+`https://x.com/cryptoalpha/status/123 new gem CA: EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`.
+
+What ShareScan rejects:
+
+- Ethereum and other EVM addresses (`0x…`). It says it only checks Solana tokens.
+- Tickers on their own, such as `$BONK`. There is no address to check.
+- Solana addresses that are not token mints, such as a wallet, or a mint
+  CoinGecko does not know. It answers "We couldn't find a Solana token at this address."
+
+### Test addresses
+
+Checked against the deployed backend on 15 December 2026.
+
+| Expected verdict | Token                                    | Mint                                           |
+| ---------------- | ---------------------------------------- | ---------------------------------------------- |
+| Low              | Jupiter (JUP)                            | `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`  |
+| Low              | Bonk                                     | `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` |
+| Low              | dogwifhat (WIF)                          | `EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm` |
+| Low              | Wrapped SOL                              | `So11111111111111111111111111111111111111112`  |
+| Medium           | ZAZU (new pool, thin liquidity)          | `EP2mcpWheUEJ3rcbE4iMJAvcD5BJyhEUjGfVvRKkJVUf` |
+| High             | FIGHT (top 10 hold 100%, tiny liquidity) | `eyyTtzVN1DnB2gAgNBi9bi41qHUtjQSwngFQkDxi73Y`  |
+| High             | FPP (top 10 hold 100%, tiny liquidity)   | `25RtSN13ustbrQKC76DUVzfTuvYe18WEnq7fVJoApump` |
+
+The low-risk tokens are established and stay stable. Medium and high verdicts
+come from brand-new pools and change as they age, gain liquidity or die. To find
+fresh ones, take a token from a new pool on DEX Screener or pump.fun. Verdicts
+are live, so the score can differ from this table.
 
 ## Screenshots
 
