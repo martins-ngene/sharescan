@@ -1,5 +1,15 @@
 import { Image } from 'expo-image'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Animated, {
+  ZoomIn,
+  FadeIn,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { Alert, Linking, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { shortAddress } from '@sharescan/sdk'
@@ -8,18 +18,52 @@ import { Button, colors, Copy, Icon } from '../main/ui'
 import { withDeviceClient } from '../api/device-client'
 import { registerPushAfterWatch } from './notifications'
 import { formatError } from '../../utils/format-error'
+import { haptic } from '../motion/haptics'
+import { motion, useMotion } from '../motion/motion'
 
+/**
+ * Slide to swap: the thumb drags with rubber-band resistance; past 80% it snaps to the end
+ * (rigid buzz), morphs into a pending pill over 300 ms, then asks the wallet to sign.
+ */
 export function SwipeApproval({ disabled, onApprove }: { disabled: boolean; onApprove: () => void }) {
+  const animate = useMotion()
   const [width, setWidth] = useState(0)
-  const [offset, setOffset] = useState(0)
+  const [pending, setPending] = useState(false)
   const start = useRef(0)
   const drag = useRef(0)
+  const offset = useSharedValue(0)
+  const morph = useSharedValue(0)
   const travel = Math.max(1, width - 53)
+  const knob = useAnimatedStyle(() => ({
+    left: 4 + offset.value * (1 - morph.value),
+    width: 48 + Math.max(0, width - 8 - 48) * morph.value,
+  }))
+  const label = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, offset.value / (travel * 0.6)) }))
+  const approve = () => {
+    setPending(true)
+    haptic('rigid')
+    if (!animate) {
+      morph.value = 1
+      onApprove()
+      return
+    }
+    offset.value = withTiming(travel, { duration: 120 })
+    morph.value = withDelay(
+      120,
+      withTiming(1, { duration: motion.swapMorph }, (finished) => {
+        if (finished) runOnJS(onApprove)()
+      }),
+    )
+  }
+  const release = () => {
+    if (drag.current >= travel * 0.8) approve()
+    else offset.value = animate ? withSpring(0, motion.sheetSpring) : 0
+  }
   return (
     <View
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Slide to swipe"
+      accessibilityLabel="Slide to swap"
       accessibilityState={{ disabled }}
       accessibilityActions={[{ name: 'activate', label: 'Approve in wallet' }]}
       onAccessibilityAction={({ nativeEvent }) => {
@@ -30,33 +74,46 @@ export function SwipeApproval({ disabled, onApprove }: { disabled: boolean; onAp
           ])
       }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[s.slider, disabled && { opacity: 0.5 }]}
+      style={[s.slider, disabled && !pending && { opacity: 0.5 }]}
     >
-      <Copy strong>Slide to swipe</Copy>
-      <View
-        style={[s.knob, { left: 4 + offset }]}
-        onStartShouldSetResponder={() => !disabled}
+      <Animated.View style={label}>
+        <Copy strong>Slide to swap</Copy>
+      </Animated.View>
+      <Animated.View
+        style={[s.knob, knob]}
+        onStartShouldSetResponder={() => !disabled && !pending}
         onResponderGrant={(event) => {
           start.current = event.nativeEvent.pageX
           drag.current = 0
         }}
         onResponderMove={(event) => {
           drag.current = Math.min(travel, Math.max(0, event.nativeEvent.pageX - start.current))
-          setOffset(drag.current)
+          // Rubber band: the thumb lags the finger early on and catches up near the end.
+          const ratio = drag.current / travel
+          offset.value = travel * ratio * (1 - 0.25 * (1 - ratio))
         }}
-        onResponderRelease={() => {
-          setOffset(0)
-          if (drag.current >= travel * 0.82) onApprove()
-        }}
+        onResponderRelease={release}
         onResponderTerminationRequest={() => false}
-        onResponderTerminate={() => setOffset(0)}
+        onResponderTerminate={() => {
+          offset.value = animate ? withSpring(0, motion.sheetSpring) : 0
+        }}
       >
-        <Image source={require('../../assets/sharing/success-fill.svg')} style={{ width: 48, height: 48 }} />
-        <Image
-          source={require('../../assets/sharing/slide-chevron.svg')}
-          style={{ position: 'absolute', width: 7.41421, height: 12 }}
-        />
-      </View>
+        {pending ? (
+          <View style={s.pending}>
+            <Copy strong color={colors.black}>
+              Pending · check your wallet
+            </Copy>
+          </View>
+        ) : (
+          <>
+            <Image source={require('../../assets/sharing/success-fill.svg')} style={{ width: 48, height: 48 }} />
+            <Image
+              source={require('../../assets/sharing/slide-chevron.svg')}
+              style={{ position: 'absolute', width: 7.41421, height: 12 }}
+            />
+          </>
+        )}
+      </Animated.View>
     </View>
   )
 }
@@ -79,16 +136,19 @@ export function SwapReceipt({
   symbol: string
 }) {
   const cache = useQueryClient()
+  const animate = useMotion()
+  useEffect(() => haptic('success'), [])
   const watch = useMutation({
     mutationFn: () => withDeviceClient((api) => api.watch(mint)),
     onSuccess: async () => {
+      haptic('light')
       registerPushAfterWatch()
       for (const key of ['watchlist', 'summary', 'token']) await cache.invalidateQueries({ queryKey: [key] })
     },
   })
   return (
     <View style={s.receipt}>
-      <View style={s.medal}>
+      <Animated.View entering={animate ? ZoomIn.duration(motion.swapMorph) : undefined} style={s.medal}>
         <Image source={require('../../assets/sharing/success-ring.svg')} style={{ width: 98, height: 98 }} />
         <Image
           source={require('../../assets/sharing/success-fill.svg')}
@@ -98,7 +158,7 @@ export function SwapReceipt({
           source={require('../../assets/sharing/success-check.svg')}
           style={{ position: 'absolute', width: 30.4333, height: 23.1 }}
         />
-      </View>
+      </Animated.View>
       <Copy strong size={26} style={s.center}>
         Swap confirmed
       </Copy>
@@ -108,7 +168,10 @@ export function SwapReceipt({
           {received}
         </Copy>
       </Copy>
-      <View style={s.card}>
+      <Animated.View
+        entering={animate ? FadeIn.delay(motion.swapMorph).duration(motion.swapMorph) : undefined}
+        style={s.card}
+      >
         {[
           ['Signature', shortAddress(signature)],
           ['Signed with', 'Mobile Wallet Adapter'],
@@ -129,7 +192,7 @@ export function SwapReceipt({
             </Copy>
           </View>
         ))}
-      </View>
+      </Animated.View>
       <View style={[s.line, { paddingVertical: 18 }]}>
         <Icon name="watch-active" />
         <View style={{ flex: 1, gap: 4 }}>
@@ -169,7 +232,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  knob: { position: 'absolute', top: 4, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
+  knob: { position: 'absolute', top: 4, height: 48, justifyContent: 'center', alignItems: 'center' },
+  pending: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 24,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   receipt: { gap: 14, minHeight: 590 },
   medal: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginVertical: 12 },
   center: { textAlign: 'center' },
