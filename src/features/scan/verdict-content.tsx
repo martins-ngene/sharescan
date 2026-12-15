@@ -1,14 +1,96 @@
 import { Image } from 'expo-image'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { Art } from '../flow/art'
 import { shortAddress, type Verdict } from '@sharescan/sdk'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pressable, StyleSheet, View } from 'react-native'
+import Animated, {
+  FadeIn,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { withDeviceClient } from '../api/device-client'
 import { registerPushAfterWatch } from '../flow/notifications'
 import { Avatar, Button, CoinGecko, colors, Copy, Icon, Risk } from '../main/ui'
 import { useWatchlist } from '../main/watching'
 import { formatError } from '../../utils/format-error'
+import { getPreference } from '../main/preferences'
+import { DrainRing, Gauge } from '../motion/arc'
+import { flyToWatch } from '../motion/flight'
+import { haptic } from '../motion/haptics'
+import { motion, useMotion } from '../motion/motion'
+import { RollingText, useBlink } from '../motion/widgets'
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
+
+/** Rating pill "stamp": drops in from 1.7× scale after `delay` ms, with the verdict haptic. */
+function Stamp({ level, delay, children }: { level: Verdict['level']; delay: number; children: ReactNode }) {
+  const animate = useMotion()
+  const scale = useSharedValue(animate ? 1.7 : 1)
+  const opacity = useSharedValue(animate ? 0 : 1)
+  useEffect(() => {
+    if (animate) {
+      scale.value = withDelay(delay, withTiming(1, { duration: motion.pillDelay }))
+      opacity.value = withDelay(delay, withTiming(1, { duration: motion.pillDelay / 2 }))
+    }
+    const timer = setTimeout(
+      () => haptic(level === 'LOW' ? 'success' : level === 'MEDIUM' ? 'warning' : 'doubleHeavy'),
+      animate ? delay : 0,
+    )
+    return () => clearTimeout(timer)
+  }, [animate, delay, level, opacity, scale])
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }))
+  return <Animated.View style={style}>{children}</Animated.View>
+}
+
+function Chevron({ open }: { open: boolean }) {
+  const animate = useMotion()
+  const rotation = useSharedValue(open ? 180 : 0)
+  useEffect(() => {
+    rotation.value = animate ? withSpring(open ? 180 : 0, { duration: motion.flagRow }) : open ? 180 : 0
+  }, [animate, open, rotation])
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }))
+  return (
+    <Animated.View style={style}>
+      <Copy color={colors.muted}>⌄</Copy>
+    </Animated.View>
+  )
+}
+
+/** High-risk acknowledgement: locked while the ring drains for three seconds. */
+function RiskAck({ onPress }: { onPress: () => void }) {
+  const lock = useQuery({ queryKey: ['preference', 'riskLock'], queryFn: () => getPreference('riskLock') })
+  const locking = lock.data !== 'false'
+  const [unlocked, setUnlocked] = useState(false)
+  useEffect(() => {
+    if (lock.isPending || !locking) return
+    const timer = setTimeout(() => setUnlocked(true), motion.riskLock)
+    return () => clearTimeout(timer)
+  }, [lock.isPending, locking])
+  const ready = !lock.isPending && (!locking || unlocked)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !ready }}
+      accessibilityHint={ready ? undefined : 'Available after a three-second pause'}
+      disabled={!ready}
+      style={styles.ack}
+      onPress={() => {
+        haptic('warning')
+        onPress()
+      }}
+    >
+      {lock.isPending ? <DrainRing duration={0} /> : <DrainRing duration={locking ? motion.riskLock : 0} />}
+      <Copy strong color={colors.pink} style={{ opacity: ready ? 1 : 0.6 }}>
+        I understand the risks
+      </Copy>
+    </Pressable>
+  )
+}
 
 export function VerdictContent({
   verdict,
@@ -34,6 +116,9 @@ export function VerdictContent({
   const watchlist = useWatchlist()
   const mint = verdict.token.mint
   const watching = Boolean(watchlist.data?.items.some((item) => item.token.mint === mint))
+  const animate = useMotion()
+  const eye = useBlink()
+  const origin = useRef<ComponentRef<typeof View>>(null)
   const watch = useMutation({
     mutationFn: async () => {
       await withDeviceClient(async (api) => {
@@ -45,6 +130,15 @@ export function VerdictContent({
       })
     },
     onSuccess: async () => {
+      if (!watching) {
+        // Eye blinks open, then a token chip flies to the Watch tab.
+        haptic('light')
+        eye.blink()
+        if (animate)
+          origin.current?.measureInWindow((x, y, width, height) =>
+            flyToWatch({ x: x + width / 2, y: y + height / 2, label: '$' + verdict.token.symbol }),
+          )
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
         queryClient.invalidateQueries({ queryKey: ['summary'] }),
@@ -70,7 +164,11 @@ export function VerdictContent({
               {source ? ' · via ' + source.label : ''}
             </Copy>
           </View>
-          {!shared && verdict.level !== 'MEDIUM' && <Risk level={verdict.level} score={verdict.score} />}
+          {!shared && verdict.level !== 'MEDIUM' && (
+            <Stamp level={verdict.level} delay={0}>
+              <Risk level={verdict.level} score={verdict.score} />
+            </Stamp>
+          )}
           {onClose && (
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.dismiss}>
               <Copy size={20}>×</Copy>
@@ -79,31 +177,20 @@ export function VerdictContent({
         </View>
         {(shared || verdict.level === 'MEDIUM') && (
           <View style={{ alignItems: 'center', height: 146 }}>
-            {verdict.level === 'MEDIUM' ? (
-              <Art name="medium-gauge" width={209.777} height={111.444} />
-            ) : (
-              <Image
-                source={
-                  verdict.level === 'LOW'
-                    ? require('../../assets/sharing/low-gauge.svg')
-                    : require('../../assets/sharing/high-gauge.svg')
-                }
-                style={{ width: 209.777, height: 111.444 }}
-              />
-            )}
+            <Gauge level={verdict.level} score={verdict.score} />
             <View style={{ position: 'absolute', top: 23, alignItems: 'center' }}>
-              <Copy strong size={44}>
-                {verdict.score}
-              </Copy>
+              <RollingText strong size={44} value={String(verdict.score)} />
               <Copy size={11} color={colors.muted}>
                 RISK / 100
               </Copy>
             </View>
-            <View style={{ backgroundColor: tint, borderRadius: 24, paddingHorizontal: 19, paddingVertical: 6 }}>
-              <Copy strong color="#000" size={13}>
-                {verdict.level} RISK
-              </Copy>
-            </View>
+            <Stamp level={verdict.level} delay={motion.gauge}>
+              <View style={{ backgroundColor: tint, borderRadius: 24, paddingHorizontal: 19, paddingVertical: 6 }}>
+                <Copy strong color="#000" size={13}>
+                  {verdict.level} RISK
+                </Copy>
+              </View>
+            </Stamp>
           </View>
         )}
         <Copy color={colors.copy} style={shared ? { textAlign: 'center', lineHeight: 19 } : undefined}>
@@ -114,17 +201,25 @@ export function VerdictContent({
             <Copy color={colors.green}>Shiller Score · {source.label}</Copy>
           </Pressable>
         )}
-        <View style={compact ? styles.compact : { gap: 6 }}>
+        <Animated.View
+          layout={animate ? LinearTransition.springify().duration(motion.flagRow) : undefined}
+          style={compact ? styles.compact : { gap: 6 }}
+        >
           {verdict.findings.map((finding) => {
             const open = !compact && expanded === finding.id
             const ok = finding.severity === 'ok'
             const critical = finding.severity === 'critical'
             return (
-              <Pressable
+              <AnimatedPressable
                 key={finding.id}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
-                onPress={() => setExpanded(open ? undefined : finding.id)}
+                layout={animate ? LinearTransition.springify().duration(motion.flagRow) : undefined}
+                onPress={() => {
+                  if (compact) return
+                  haptic('selection')
+                  setExpanded(open ? undefined : finding.id)
+                }}
                 style={[
                   styles.finding,
                   compact && styles.compactFinding,
@@ -147,17 +242,19 @@ export function VerdictContent({
                   <Copy strong style={{ flex: 1 }}>
                     {finding.title}
                   </Copy>
-                  {!compact && <Copy color={colors.muted}>{open ? '⌃' : '⌄'}</Copy>}
+                  {!compact && <Chevron open={open} />}
                 </View>
                 {open && (
-                  <Copy color={colors.copy} size={13} style={{ paddingLeft: 30, lineHeight: 18 }}>
-                    {finding.detail}
-                  </Copy>
+                  <Animated.View entering={animate ? FadeIn.duration(motion.flagRow) : undefined}>
+                    <Copy color={colors.copy} size={13} style={{ paddingLeft: 30, lineHeight: 18 }}>
+                      {finding.detail}
+                    </Copy>
+                  </Animated.View>
                 )}
-              </Pressable>
+              </AnimatedPressable>
             )
           })}
-        </View>
+        </Animated.View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {[
             ['PRICE', verdict.market.priceUsd == null ? '—' : '$' + verdict.market.priceUsd.toPrecision(4)],
@@ -193,14 +290,18 @@ export function VerdictContent({
               <Copy size={10} color={colors.muted}>
                 {label}
               </Copy>
-              <Copy strong>{value}</Copy>
+              {label === 'PRICE' || label === 'LIQUIDITY' ? (
+                <RollingText strong value={value!} />
+              ) : (
+                <Copy strong>{value}</Copy>
+              )}
             </View>
           ))}
         </View>
         {onSwap &&
           !swapContent &&
           (highShare ? (
-            <View style={styles.watch}>
+            <View style={styles.watch} ref={origin}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={watching ? 'Stop watching' : 'Watch token'}
@@ -209,7 +310,7 @@ export function VerdictContent({
                 style={styles.shareWatch}
               >
                 <Image source={require('../../assets/sharing/watch-tile.svg')} style={{ width: 57, height: 53 }} />
-                <View style={styles.shareWatchIcon}>
+                <Animated.View style={[styles.shareWatchIcon, eye.style]}>
                   {watching ? (
                     <Icon name="watch-active" />
                   ) : (
@@ -218,17 +319,9 @@ export function VerdictContent({
                       style={{ width: 20.1888, height: 14.4833 }}
                     />
                   )}
-                </View>
+                </Animated.View>
               </Pressable>
-              <Pressable accessibilityRole="button" style={styles.ack} onPress={onSwap}>
-                <Image
-                  source={require('../../assets/sharing/risk-ack.svg')}
-                  style={{ width: 20.7778, height: 20.7778 }}
-                />
-                <Copy strong color={colors.pink}>
-                  I understand the risks
-                </Copy>
-              </Pressable>
+              <RiskAck onPress={onSwap} />
             </View>
           ) : (
             <Button label={verdict.level === 'LOW' ? 'Swap' : 'Swap with caution'} secondary onPress={onSwap} />
@@ -240,8 +333,10 @@ export function VerdictContent({
         )}
         <CoinGecko url={verdict.attribution.url} />
         {!highShare && (
-          <View style={styles.watch}>
-            <Icon name={watching ? 'watch-active' : 'watch-icon'} />
+          <View style={styles.watch} ref={origin}>
+            <Animated.View style={eye.style}>
+              <Icon name={watching ? 'watch-active' : 'watch-icon'} />
+            </Animated.View>
             <View style={{ flex: 1 }}>
               <Button
                 secondary
