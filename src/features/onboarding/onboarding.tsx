@@ -10,6 +10,10 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { withDeviceClient } from '../api/device-client'
 import { formatError } from '../../utils/format-error'
+import Animated, { SlideInLeft } from 'react-native-reanimated'
+import { haptic } from '../motion/haptics'
+import { motion, useMotion } from '../motion/motion'
+import { useTypeOut } from '../motion/widgets'
 import { chooser, connected, decide, press, share, shared, splash } from './artwork'
 
 type Layer = { source: number; x: number; y: number; width: number; height: number }
@@ -561,17 +565,27 @@ function Connected({ extra, onFinish }: { extra: number; onFinish: () => void })
     enabled: !!address,
     retry: false,
   })
+  const animate = useMotion()
+  // The badge slides in over 320 ms, then the address types out at 55 ms a character.
+  const typedAddress = useTypeOut(address ? `${address.slice(0, 4)}...${address.slice(-4)}` : '', true)
+  useEffect(() => haptic('success'), [])
   return (
     <>
-      <Art asset={connected['success-ring']} />
-      <Art asset={connected['success-circle']} />
-      <Art asset={connected['success-check']} />
+      <Animated.View
+        pointerEvents="none"
+        entering={animate ? SlideInLeft.duration(motion.walletSlide) : undefined}
+        style={StyleSheet.absoluteFill}
+      >
+        <Art asset={connected['success-ring']} />
+        <Art asset={connected['success-circle']} />
+        <Art asset={connected['success-check']} />
+      </Animated.View>
       <Copy x={0} y={210} width={390} size={30} bold center>
         Wallet connected
       </Copy>
       <Art asset={connected['address-pill']} />
       <Copy x={135} y={264} width={120} size={15} inter center>
-        {address ? `${address.slice(0, 4)}...${address.slice(-4)}` : ''}
+        {typedAddress}
       </Copy>
       <Art asset={connected['approval-row']} />
       <Art asset={connected['check-background']} />

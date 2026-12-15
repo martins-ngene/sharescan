@@ -118,8 +118,15 @@ export function Main() {
     queryFn: () => withDeviceClient((api) => api.listAlerts(1)),
     enabled: tab === 'watch',
   })
+  // Plays the wallet connect animation once, until the user leaves the Wallet tab.
+  const [freshConnect, setFreshConnect] = useState(false)
   const link = useMutation({
     mutationFn: async (mode: 'connect' | 'disconnect') => (mode === 'connect' ? connect() : disconnect()),
+    onSuccess: (_, mode) => {
+      if (mode !== 'connect') return
+      haptic('success')
+      setFreshConnect(true)
+    },
     onError: (error) => Alert.alert('Wallet connection', formatError(error)),
   })
 
@@ -216,6 +223,7 @@ export function Main() {
         {tab === 'wallet' && (
           <Wallet
             address={walletAddress}
+            animateConnect={freshConnect}
             onConnect={openWallet}
             pending={link.isPending}
             onDisconnect={() =>
@@ -250,6 +258,7 @@ export function Main() {
               onPress={() => {
                 if (key === 'shillers' && tab === key) setHandle(null)
                 if (key !== tab) haptic('selection')
+                setFreshConnect(false)
                 setTab(key)
               }}
               style={styles.tab}

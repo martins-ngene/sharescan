@@ -7,6 +7,9 @@ import { withDeviceClient } from '../api/device-client'
 import { formatError } from '../../utils/format-error'
 import { getPreference, setPreference } from './preferences'
 import { Avatar, Button, CoinGecko, colors, Copy, Icon, Risk } from './ui'
+import Animated, { SlideInLeft } from 'react-native-reanimated'
+import { motion, useMotion } from '../motion/motion'
+import { useTypeOut } from '../motion/widgets'
 
 function usd(value: number) {
   return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
@@ -43,12 +46,14 @@ function Toggle({
 
 export function Wallet({
   address,
+  animateConnect,
   onConnect,
   onDisconnect,
   onVerdict,
   pending,
 }: {
   address?: string
+  animateConnect?: boolean
   onConnect: () => void
   onDisconnect: () => void
   onVerdict: (mint: string) => void
@@ -56,6 +61,9 @@ export function Wallet({
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const animate = useMotion() && !!animateConnect
+  // Avatar slides in over 320 ms, then the address types out at 55 ms a character.
+  const typedAddress = useTypeOut(address ? shortAddress(address, 4, 4) : '', animate)
   const holdings = useQuery({
     queryKey: ['holdings', address],
     queryFn: () => withDeviceClient((api) => api.getHoldings(address!)),
@@ -97,10 +105,12 @@ export function Wallet({
         <>
           <View style={styles.balance}>
             <View style={styles.account}>
-              <Icon name="large-wallet-avatar" />
+              <Animated.View entering={animate ? SlideInLeft.duration(motion.walletSlide) : undefined}>
+                <Icon name="large-wallet-avatar" />
+              </Animated.View>
               <View style={{ flex: 1, gap: 3 }}>
-                <Copy size={15} strong>
-                  {shortAddress(address, 4, 4)}
+                <Copy size={15} strong accessibilityLabel={shortAddress(address, 4, 4)}>
+                  {typedAddress}
                 </Copy>
                 <Copy size={12} color={colors.muted}>
                   Connected via Mobile Wallet Adapter
