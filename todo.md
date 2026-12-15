@@ -13,8 +13,8 @@ Mark an item complete once its result is verified. Add newly discovered work und
 
 - [x] Verify each chart range against live data (1H, 6H, 1D, 1W). Checked 2026-12-13 on BONK: 60/72/96/168 points spanning ~1h/6h/24h/167h, latest close matched CoinGecko's price.
 - [x] Verify the liquidity-drop, large-sell, and route-available alert triggers. Checked 2026-12-13 with a forced watch cycle on BONK against live CoinGecko and Jupiter data (liquidity baseline seeded at 2x to force the drop), plus vitest coverage for all three.
-- [ ] Observe an unforced liquidity-drop alert from the deployed watch worker.
-- [ ] Verify that a real share settles after 24 hours and updates its Shiller Score profile.
+- [ ] Observe an unforced liquidity-drop alert from the deployed watch worker. Checked 2026-12-15: the worker is running (one Bonk watch, last trade check minutes old, liquidity baseline ~$184K) but no alert has fired yet because liquidity has not dropped past the threshold.
+- [ ] Verify that a real share settles after 24 hours and updates its Shiller Score profile. Checked 2026-12-15: the deployed backend has no shares yet. Share a post that names a handle (X or Telegram) to ShareScan, then check again a day later.
 
 ## Swaps and flags
 
