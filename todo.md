@@ -31,9 +31,9 @@ Mark an item complete once its result is verified. Add newly discovered work und
 
 ## Motion and haptics
 
-- [x] Build the handoff motion and haptics spec (design canvas frame 13). Done 2026-12-15 with Reanimated: sheet spring, scan rows, verdict gauge and pill stamp, flag rows, rolling numbers, slide to swap, high-risk ring lock, watch blink and chip flight, radar pull-to-refresh, Not Solana shake, wallet connect. Everything follows the system "remove animations" setting and Settings → Animations. Haptics use the built-in vibrator and follow Settings → Haptics. Typecheck, lint and an Android bundle export pass.
+- [x] Build the handoff motion and haptics spec (design canvas frame 13). Done 2026-12-15 with Reanimated: sheet spring, scan rows, verdict gauge and pill stamp, flag rows, rolling numbers, slide to swap, high-risk ring lock, watch blink and chip flight, radar pull-to-refresh, Not Solana shake, wallet connect. Everything follows the system "remove animations" setting and Settings → Animations. Haptics follow Settings → Haptics. Typecheck, lint and an Android bundle export pass.
 - [ ] Check the animations and haptics on a physical device in the next APK, including with Android "Remove animations" on.
-- [ ] Optional: switch haptics from the vibrator to `expo-haptics` (named in the spec) if the vibrator feels too coarse. It adds a native module, so it needs a new build.
+- [x] Switch haptics from the vibrator to `expo-haptics` (named in the spec). Done 2026-12-15. It is a native module, so it needs a new build.
 
 ## Release
 
