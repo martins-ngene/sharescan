@@ -1,4 +1,6 @@
 import { SwapReceipt, SwipeApproval } from '../flow/shared-swap'
+import { registerPushAfterWatch } from '../flow/notifications'
+import { RiskAck } from '../scan/verdict-content'
 import {
   createRecentSignatureConfirmationPromiseFactory,
   getTimeoutPromise,
@@ -218,7 +220,10 @@ export function SellAction({
   const [acknowledged, setAcknowledged] = useState(false)
   const watchRoute = useMutation({
     mutationFn: () => withDeviceClient((api) => api.watch(mint, { notifyOnRoute: true })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
+    onSuccess: () => {
+      registerPushAfterWatch()
+      return queryClient.invalidateQueries({ queryKey: ['watchlist'] })
+    },
   })
   const queryClient = useQueryClient()
   const [sent, setSent] = useState(false)
@@ -524,9 +529,9 @@ export function SellAction({
                 {quoted.routeLabel} · Slippage {quoted.slippageBps / 100}%
               </Copy>
               {buy && risk === 'HIGH' && lock.data !== 'false' && (
-                <Button
-                  secondary
-                  label={acknowledged ? 'Risk acknowledged' : 'I understand the risks'}
+                <RiskAck
+                  key={quoted.quoteId}
+                  label={acknowledged ? 'Risk acknowledged' : undefined}
                   onPress={() => setAcknowledged(true)}
                 />
               )}

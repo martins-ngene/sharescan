@@ -1,11 +1,14 @@
 import { parseSharedText, ShareScanApiError, shortAddress } from '@sharescan/sdk'
 import { Image } from 'expo-image'
 import { usePathname, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Animated from 'react-native-reanimated'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Button, colors, Copy, regular } from '../main/ui'
 import { saveScanReminder } from './scan-reminders'
 import { formatError } from '../../utils/format-error'
+import { haptic } from '../motion/haptics'
+import { useShake } from '../motion/widgets'
 
 const assets = {
   invalidTile: require('../../assets/scan-errors/invalid-tile.svg'),
@@ -50,8 +53,13 @@ export function ScanError({
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  // Not Solana: the sheet shakes twice with an error buzz.
+  const shake = useShake(invalid)
+  useEffect(() => {
+    if (invalid) haptic('error')
+  }, [invalid])
   return (
-    <View style={[s.content, { minHeight: invalid ? 420 : 465 }]}>
+    <Animated.View style={[s.content, { minHeight: invalid ? 420 : 465 }, shake]}>
       <View style={s.icon}>
         <Image
           source={invalid ? assets.invalidTile : assets.offlineTile}
@@ -194,7 +202,7 @@ export function ScanError({
           </View>
         </>
       )}
-    </View>
+    </Animated.View>
   )
 }
 const s = StyleSheet.create({

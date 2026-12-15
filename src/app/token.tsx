@@ -2,12 +2,17 @@ import { Image } from 'expo-image'
 import { StatusBar } from 'expo-status-bar'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { shortAddress, type ChartRange } from '@sharescan/sdk'
 import { Art } from '../features/flow/art'
 import { withDeviceClient } from '../features/api/device-client'
+import { registerPushAfterWatch } from '../features/flow/notifications'
+import { flyToWatch } from '../features/motion/flight'
+import { haptic } from '../features/motion/haptics'
+import { useMotion } from '../features/motion/motion'
+import { RollingText } from '../features/motion/widgets'
 import { Avatar, Button, CoinGecko, colors, Copy, Risk, signedPercent } from '../features/main/ui'
 import { Sheet } from '../features/main/sheet'
 import { VerdictContent } from '../features/scan/verdict-content'
@@ -40,11 +45,21 @@ export default function Token() {
     queryFn: () => withDeviceClient((api) => api.getVerdict(mint, action === 'rescan')),
     enabled: panel === 'verdict' || panel === 'flag' || panel === 'swap',
   })
+  const animate = useMotion()
+  const watchButton = useRef<ComponentRef<typeof View>>(null)
   const watch = useMutation({
     mutationFn: () =>
       withDeviceClient(async (api) => {
         if (token.data?.watching) await api.unwatch(mint)
-        else await api.watch(mint)
+        else {
+          await api.watch(mint)
+          haptic('light')
+          registerPushAfterWatch()
+          if (animate)
+            watchButton.current?.measureInWindow((x, y, width, height) =>
+              flyToWatch({ x: x + width / 2, y: y + height / 2, label: '$' + (token.data?.token.symbol ?? '') }),
+            )
+        }
       }),
     onSuccess: () =>
       Promise.all(['token', 'watchlist', 'summary'].map((key) => cache.invalidateQueries({ queryKey: [key] }))),
@@ -110,9 +125,7 @@ export default function Token() {
         {data && market && (
           <>
             <View style={{ marginTop: 24 }}>
-              <Copy strong size={40}>
-                {money(market.priceUsd)}
-              </Copy>
+              <RollingText strong size={40} value={money(market.priceUsd)} />
               <Copy color={colors.muted}>
                 {market.priceChange24hPct == null ? (
                   '24h change unavailable'
@@ -193,9 +206,13 @@ export default function Token() {
                   <Copy size={12} color={colors.muted}>
                     {label}
                   </Copy>
-                  <Copy strong size={13} style={{ flexShrink: 1 }} numberOfLines={1}>
-                    {value ?? '—'}
-                  </Copy>
+                  {label === 'Liquidity' && value ? (
+                    <RollingText strong size={13} value={String(value)} />
+                  ) : (
+                    <Copy strong size={13} style={{ flexShrink: 1 }} numberOfLines={1}>
+                      {value ?? '—'}
+                    </Copy>
+                  )}
                 </View>
               ))}
             </View>
@@ -206,7 +223,7 @@ export default function Token() {
         <View style={s.footer}>
           {!!watch.error && <Copy color={colors.pink}>{formatError(watch.error)}</Copy>}
           <View style={s.row}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1 }} ref={watchButton}>
               <Button
                 secondary
                 label={data.watching ? 'Watching' : 'Watch token'}

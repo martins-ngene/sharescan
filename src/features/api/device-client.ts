@@ -17,7 +17,11 @@ function register(client: ShareScanClient, staleToken: string | null) {
 
     const { token } = await client.registerDevice({ platform: Platform.OS === 'ios' ? 'ios' : 'android' })
     if (Platform.OS === 'web') globalThis.localStorage?.setItem(tokenKey, token)
-    else await SecureStore.setItemAsync(tokenKey, token)
+    else {
+      await SecureStore.setItemAsync(tokenKey, token)
+      // A new device has no push token yet, so let the next push sync send it again.
+      await SecureStore.deleteItemAsync('sharescan.push-token')
+    }
     return token
   })().finally(() => {
     registration = undefined
