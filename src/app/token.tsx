@@ -8,6 +8,7 @@ import * as Clipboard from 'expo-clipboard'
 import { shortAddress, type ChartRange } from '@sharescan/sdk'
 import { Art } from '../features/flow/art'
 import { withDeviceClient } from '../features/api/device-client'
+import { registerPushAfterWatch } from '../features/flow/notifications'
 import { Avatar, Button, CoinGecko, colors, Copy, Risk, signedPercent } from '../features/main/ui'
 import { Sheet } from '../features/main/sheet'
 import { VerdictContent } from '../features/scan/verdict-content'
@@ -44,7 +45,10 @@ export default function Token() {
     mutationFn: () =>
       withDeviceClient(async (api) => {
         if (token.data?.watching) await api.unwatch(mint)
-        else await api.watch(mint)
+        else {
+          await api.watch(mint)
+          registerPushAfterWatch()
+        }
       }),
     onSuccess: () =>
       Promise.all(['token', 'watchlist', 'summary'].map((key) => cache.invalidateQueries({ queryKey: [key] }))),

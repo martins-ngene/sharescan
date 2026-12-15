@@ -6,6 +6,7 @@ import { shortAddress } from '@sharescan/sdk'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, colors, Copy, Icon } from '../main/ui'
 import { withDeviceClient } from '../api/device-client'
+import { registerPushAfterWatch } from './notifications'
 import { formatError } from '../../utils/format-error'
 
 export function SwipeApproval({ disabled, onApprove }: { disabled: boolean; onApprove: () => void }) {
@@ -81,6 +82,7 @@ export function SwapReceipt({
   const watch = useMutation({
     mutationFn: () => withDeviceClient((api) => api.watch(mint)),
     onSuccess: async () => {
+      registerPushAfterWatch()
       for (const key of ['watchlist', 'summary', 'token']) await cache.invalidateQueries({ queryKey: [key] })
     },
   })

@@ -5,6 +5,7 @@ import { shortAddress, type Verdict } from '@sharescan/sdk'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { withDeviceClient } from '../api/device-client'
+import { registerPushAfterWatch } from '../flow/notifications'
 import { Avatar, Button, CoinGecko, colors, Copy, Icon, Risk } from '../main/ui'
 import { useWatchlist } from '../main/watching'
 import { formatError } from '../../utils/format-error'
@@ -37,7 +38,10 @@ export function VerdictContent({
     mutationFn: async () => {
       await withDeviceClient(async (api) => {
         if (watching) await api.unwatch(mint)
-        else await api.watch(mint, verdict.source ? { source: verdict.source } : undefined)
+        else {
+          await api.watch(mint, verdict.source ? { source: verdict.source } : undefined)
+          registerPushAfterWatch()
+        }
       })
     },
     onSuccess: async () => {

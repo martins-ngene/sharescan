@@ -1,4 +1,5 @@
 import { SwapReceipt, SwipeApproval } from '../flow/shared-swap'
+import { registerPushAfterWatch } from '../flow/notifications'
 import {
   createRecentSignatureConfirmationPromiseFactory,
   getTimeoutPromise,
@@ -218,7 +219,10 @@ export function SellAction({
   const [acknowledged, setAcknowledged] = useState(false)
   const watchRoute = useMutation({
     mutationFn: () => withDeviceClient((api) => api.watch(mint, { notifyOnRoute: true })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
+    onSuccess: () => {
+      registerPushAfterWatch()
+      return queryClient.invalidateQueries({ queryKey: ['watchlist'] })
+    },
   })
   const queryClient = useQueryClient()
   const [sent, setSent] = useState(false)
