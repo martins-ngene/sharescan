@@ -24,7 +24,7 @@ Audit date: **2026-12-13**. The current app targets Android. See the [frontend i
 | Shiller Score and holdings        | Search, profile, shared-token outcomes and holdings screens. Live test-wallet holdings returned HTTP 200. Populated Shiller layouts were checked with temporary display data.                                         |
 | Swaps                             | Jupiter quote and no-route UI, wallet approval, high-risk guard and confirmed receipt UI.                                                                                                                             |
 | Community flags                   | Flag form, memo preview and wallet signing code. App and backend flags configuration use devnet.                                                                                                                      |
-| Watch notifications               | Backend alert worker, in-app lock-screen preview, Expo registration, and notification actions. The preview displayed real watchlist alerts.                                                                           |
+| Watch notifications               | Backend alert worker, in-app lock-screen preview, Expo push registration, and tapping an alert opens the token. The preview displayed real watchlist alerts.                                                          |
 | Build and deployment              | Local debug and embedded Android APKs built. App typecheck and lint passed. Backend typecheck and all 24 tests passed.                                                                                                |
 
 Local configuration uses `.env` for the app API URL and signing cluster, and `backend/.env` for provider credentials. The local API health check reported **CoinGecko Pro**, **keyless Jupiter**, and **devnet flags**. Keyless mode confirms configuration selection. It does not verify that a Jupiter quote or swap succeeds. Push is configured for EAS project `@martins_ngene/sharescan` with Android package `com.martinsngene.sharescan`: `eas.json` has development, preview (APK) and production profiles pointing at the Fly backend, the FCM V1 service account key is stored in EAS credentials, and `google-services.json` (gitignored) reaches cloud builds through the `GOOGLE_SERVICES_JSON` EAS file variable read by `app.config.js`. For a local build, put Firebase's `google-services.json` in the repo root. Device delivery is not verified yet.
@@ -256,7 +256,10 @@ _To add: two to four screenshots or GIFs of the share-to-verdict, swap and alert
 
 ## APK and demo
 
-Local build outputs are under `android/app/build/outputs/apk/`. Public APK and demo links are pending.
+- **Android APK:** [ShareScan-v1.0.0.apk](https://github.com/martins-ngene/sharescan/releases/download/v1.0.0/ShareScan-v1.0.0.apk) from the [v1.0.0 release](https://github.com/martins-ngene/sharescan/releases/tag/v1.0.0). Devnet build, using the deployed backend at `https://sharescan-api.fly.dev`. Download it on an Android phone and allow installs from your browser.
+- **Demo video:** [youtu.be/UZTDw-nt8cU](https://youtu.be/UZTDw-nt8cU)
+
+To build it yourself, see [Setup](#setup). Local build outputs are under `android/app/build/outputs/apk/`.
 
 ## License
 
