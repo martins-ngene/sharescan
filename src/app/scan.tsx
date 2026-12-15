@@ -239,6 +239,8 @@ export default function ScanScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               multiline
+              scrollEnabled
+              textAlignVertical="top"
               placeholder="Token address or link"
               placeholderTextColor="#a1a1b5"
             />
@@ -337,7 +339,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   sheetTitle: { color: '#fff', fontSize: 20, fontFamily: 'Geist_700Bold', marginBottom: 8 },
-  input: { color: '#fff', backgroundColor: '#222230', padding: 14, borderRadius: 12, minHeight: 56 },
+  // Long pasted posts scroll inside the box, so the buttons below stay on screen.
+  input: { color: '#fff', backgroundColor: '#222230', padding: 14, borderRadius: 12, minHeight: 56, maxHeight: 132 },
   action: { backgroundColor: '#fff', borderRadius: 22, padding: 14, alignItems: 'center' },
   disabled: { opacity: 0.5 },
   secondaryAction: { alignItems: 'center', padding: 8 },
